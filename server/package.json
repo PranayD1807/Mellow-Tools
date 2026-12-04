@@ -17,7 +17,7 @@
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^16.6.1",
-    "express": "^4.22.2",
+    "express": "^4.22.3",
     "express-mongo-sanitize": "^2.2.0",
     "express-rate-limit": "^7.5.1",
     "express-validator": "^7.3.2",
@@ -43,7 +43,7 @@
     "supertest": "^7.2.2"
   },
   "overrides": {
-    "qs": "^6.16.0",
+    "qs": "^6.17.1",
     "multer-storage-cloudinary": {
       "cloudinary": "$cloudinary"
     }
