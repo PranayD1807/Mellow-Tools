@@ -17,7 +17,7 @@
     "@editorjs/list": "^2.0.9",
     "@emotion/react": "^11.14.0",
     "@reduxjs/toolkit": "^2.12.0",
-    "@tinymce/tinymce-react": "^5.1.1",
+    "@tinymce/tinymce-react": "^6.3.1",
     "@vercel/analytics": "^2.0.1",
     "axios": "^1.7.9",
     "formik": "^2.4.9",
@@ -35,7 +35,7 @@
     "react-router-dom": "^7.18.7",
     "react-toastify": "^10.0.6",
     "recharts": "^3.10.1",
-    "tinymce": "^7.9.3"
+    "tinymce": "^8.10.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
