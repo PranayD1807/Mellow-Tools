@@ -17,12 +17,15 @@ vi.mock("react-toastify", () => ({
 }));
 
 vi.mock("recharts", () => {
-  const Stub: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+  const ContainerStub: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
     <div>{children}</div>
   );
+  const ChartStub: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
+    <svg>{children}</svg>
+  );
   return {
-    ResponsiveContainer: Stub,
-    AreaChart: Stub,
+    ResponsiveContainer: ContainerStub,
+    AreaChart: ChartStub,
     Area: () => null,
     XAxis: () => null,
     YAxis: () => null,

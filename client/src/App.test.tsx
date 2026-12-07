@@ -1,8 +1,24 @@
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { ChakraUIProvider } from "@/components/ui/provider";
 import LocalStorageConstants from "@/constants/localStorage.constants";
+
+vi.mock("recharts", () => {
+  const ContainerStub = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
+  const ChartStub = ({ children }: { children?: ReactNode }) => <svg>{children}</svg>;
+  return {
+    ResponsiveContainer: ContainerStub,
+    AreaChart: ChartStub,
+    Area: () => null,
+    XAxis: () => null,
+    YAxis: () => null,
+    CartesianGrid: () => null,
+    Tooltip: () => null,
+    Legend: () => null,
+  };
+});
 
 vi.mock("@vercel/analytics/react", () => ({
   Analytics: () => null,

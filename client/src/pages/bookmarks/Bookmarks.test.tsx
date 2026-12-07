@@ -63,4 +63,77 @@ describe("Bookmarks page", () => {
       expect(screen.getByText("Vitest")).toBeInTheDocument();
     });
   });
+
+  it("creates, updates, and deletes a bookmark", async () => {
+    const user = userEvent.setup();
+    const initialBookmark = makeBookmark("b-1", "MDN", "https://developer.mozilla.org", "Docs");
+    const createdBookmark = makeBookmark("b-2", "GitHub", "https://github.com", "Code");
+    const updatedBookmark = makeBookmark("b-2", "GitHub Docs", "https://docs.github.com", "Code");
+
+    vi.spyOn(bookmarkApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [initialBookmark],
+    });
+    const createSpy = vi.spyOn(bookmarkApi, "create").mockResolvedValue({
+      status: "success",
+      data: createdBookmark,
+    });
+    const updateSpy = vi.spyOn(bookmarkApi, "update").mockResolvedValue({
+      status: "success",
+      data: updatedBookmark,
+    });
+    const deleteSpy = vi.spyOn(bookmarkApi, "delete").mockResolvedValue({
+      status: "success",
+      data: null,
+    });
+
+    renderWithProviders(<Bookmarks />, { preloadedUser: defaultLoggedInUser });
+
+    expect(await screen.findByText("MDN")).toBeInTheDocument();
+
+    // Create bookmark
+    await user.click(screen.getByRole("button", { name: /add bookmark/i }));
+    await user.type(screen.getByPlaceholderText("Bookmark Label"), "GitHub");
+    await user.type(screen.getByPlaceholderText("https://example.com"), "https://github.com");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          label: "GitHub",
+          url: "https://github.com",
+          logoUrl: expect.stringContaining("img.logo.dev/github.com"),
+        })
+      );
+    });
+    expect(await screen.findByText("GitHub")).toBeInTheDocument();
+
+    // Update second bookmark
+    const menuButtons = screen.getAllByRole("button", { name: "Open menu" });
+    await user.click(menuButtons[0]);
+    await user.click(await screen.findByText("Edit"));
+
+    const labelInput = await screen.findByPlaceholderText("Bookmark Label");
+    await user.clear(labelInput);
+    await user.type(labelInput, "GitHub Docs");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(
+        "b-2",
+        expect.objectContaining({ label: "GitHub Docs" })
+      );
+    });
+    expect(await screen.findByText("GitHub Docs")).toBeInTheDocument();
+
+    // Delete second bookmark
+    await user.click(screen.getAllByRole("button", { name: "Open menu" })[0]);
+    await user.click(await screen.findByText("Delete"));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith("b-2");
+      expect(screen.queryByText("GitHub Docs")).not.toBeInTheDocument();
+    });
+  });
 });

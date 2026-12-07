@@ -78,4 +78,78 @@ describe("JobTracker page", () => {
       expect(screen.getAllByText("Beta Labs").length).toBeGreaterThan(0);
     });
   });
+
+  it("creates, updates, and deletes a job application", async () => {
+    const user = userEvent.setup();
+    const existing = makeJob("j-1", "Starter Inc", "Developer", "Applied");
+    const created = makeJob("j-2", "Nova AI", "Staff Engineer", "Applied");
+    const updated = makeJob("j-2", "Nova AI", "Principal Engineer", "Interviewing");
+
+    vi.spyOn(jobApplicationApi, "getStats").mockResolvedValue({
+      status: "success",
+      data: { total: 1, Applied: 1, Interviewing: 0, Offer: 0, Rejected: 0 },
+    });
+    vi.spyOn(jobApplicationApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [existing],
+    });
+    const createSpy = vi.spyOn(jobApplicationApi, "create").mockResolvedValue({
+      status: "success",
+      data: created,
+    });
+    const updateSpy = vi.spyOn(jobApplicationApi, "update").mockResolvedValue({
+      status: "success",
+      data: updated,
+    });
+    const deleteSpy = vi.spyOn(jobApplicationApi, "delete").mockResolvedValue({
+      status: "success",
+      data: null,
+    });
+
+    renderWithProviders(<JobTracker />, { preloadedUser: defaultLoggedInUser });
+
+    expect(await screen.findAllByText("Starter Inc")).not.toHaveLength(0);
+
+    // Create application
+    await user.click(screen.getByRole("button", { name: /add application/i }));
+    await user.type(screen.getByPlaceholderText("Company Name"), "Nova AI");
+    await user.type(screen.getByPlaceholderText("Job Role/Title"), "Staff Engineer");
+    await user.type(screen.getByPlaceholderText("Job Location"), "Remote");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          company: "Nova AI",
+          role: "Staff Engineer",
+          location: "Remote",
+        })
+      );
+    });
+    expect(await screen.findAllByText("Nova AI")).not.toHaveLength(0);
+
+    // Edit newly added application
+    await user.click(screen.getAllByRole("button", { name: "Edit application" })[0]);
+    const roleInput = await screen.findByPlaceholderText("Job Role/Title");
+    await user.clear(roleInput);
+    await user.type(roleInput, "Principal Engineer");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(
+        "j-2",
+        expect.objectContaining({ role: "Principal Engineer" })
+      );
+    });
+    expect(await screen.findAllByText("Principal Engineer")).not.toHaveLength(0);
+
+    // Delete application
+    await user.click(screen.getAllByRole("button", { name: "Delete application" })[0]);
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith("j-2");
+      expect(screen.queryByText("Nova AI")).not.toBeInTheDocument();
+    });
+  });
 });

@@ -88,4 +88,54 @@ describe("Notes page", () => {
     });
     expect(await screen.findByText("New Idea")).toBeInTheDocument();
   });
+
+  it("updates and deletes an existing note", async () => {
+    const user = userEvent.setup();
+    const initialNote = makeNote("n-1", "Draft Note", "Initial content");
+    const updatedNote = makeNote("n-1", "Final Note", "Updated content");
+
+    vi.spyOn(noteApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [initialNote],
+    });
+    const updateSpy = vi.spyOn(noteApi, "update").mockResolvedValue({
+      status: "success",
+      data: updatedNote,
+    });
+    const deleteSpy = vi.spyOn(noteApi, "delete").mockResolvedValue({
+      status: "success",
+      data: null,
+    });
+
+    renderWithProviders(<Notes />, { preloadedUser: defaultLoggedInUser });
+
+    expect(await screen.findByText("Draft Note")).toBeInTheDocument();
+
+    // Edit note via card menu
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    await user.click(await screen.findByText("Edit"));
+
+    const titleInput = await screen.findByPlaceholderText("Note Title");
+    await user.clear(titleInput);
+    await user.type(titleInput, "Final Note");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith("n-1", {
+        title: "Final Note",
+        text: "Initial content",
+      });
+    });
+    expect(await screen.findByText("Final Note")).toBeInTheDocument();
+
+    // Delete note via card menu + confirmation dialog
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    await user.click(await screen.findByText("Delete"));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledWith("n-1");
+      expect(screen.queryByText("Final Note")).not.toBeInTheDocument();
+    });
+  });
 });
