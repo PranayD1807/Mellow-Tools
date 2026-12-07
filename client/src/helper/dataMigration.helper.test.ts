@@ -153,6 +153,31 @@ describe("DataMigrationHelper", () => {
         { id: "good-1", error: "Network failure" },
       ]);
     });
+
+    it("rolls back counts when bulkUpdate resolves with an API error response", async () => {
+      const validNote = new TextNote();
+      validNote.id = "good-2";
+      validNote.title = "Plain Title";
+      validNote.text = "Plain Body";
+
+      const bulkUpdateFn = vi.fn().mockResolvedValue({
+        status: "error",
+        data: null,
+        err: { message: "Bulk update rejected", status: 500 },
+      });
+
+      const res = await DataMigrationHelper.migrateCollection(
+        "Notes",
+        [validNote],
+        TextNote.encryptFields(),
+        bulkUpdateFn
+      );
+
+      expect(res.total).toBe(1);
+      expect(res.encrypted).toBe(0);
+      expect(res.failed).toBe(1);
+      expect(res.errors).toEqual([{ id: "good-2", error: "Bulk update rejected" }]);
+    });
   });
 
   describe("migrateAllData", () => {
@@ -242,6 +267,28 @@ describe("DataMigrationHelper", () => {
         errors: [{ id: "collection", error: "Notes fetch failed" }],
       });
       expect(result.totalItems).toBe(0);
+    });
+
+    it("records collection error when getAllRaw resolves with an API error response", async () => {
+      vi.spyOn(noteApi, "getAllRaw").mockResolvedValue({
+        status: "error",
+        data: null as never,
+        err: { message: "Notes API error", status: "500" },
+      });
+      vi.spyOn(bookmarksApi, "getAllRaw").mockResolvedValue({ status: "success", data: [] });
+      vi.spyOn(textTemplatesApi, "getAllRaw").mockResolvedValue({ status: "success", data: [] });
+      vi.spyOn(jobApplicationApi, "getAllRaw").mockResolvedValue({ status: "success", data: [] });
+
+      const result = await DataMigrationHelper.migrateAllData();
+
+      expect(result.collections[0]).toEqual({
+        collectionName: "Notes",
+        total: 0,
+        encrypted: 0,
+        alreadyEncrypted: 0,
+        failed: 0,
+        errors: [{ id: "collection", error: "Notes API error" }],
+      });
     });
   });
 });

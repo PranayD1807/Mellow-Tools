@@ -167,6 +167,47 @@ describe("privateClient", () => {
     expect(localStorage.getItem(LocalStorageConstants.JWT_TOKEN)).toBeNull();
   });
 
+  it("sets __isRetryRequest and logs out without looping when retried request also returns 401", async () => {
+    localStorage.setItem(LocalStorageConstants.JWT_TOKEN, "expired-jwt");
+    localStorage.setItem(LocalStorageConstants.REFRESH_TOKEN, "valid-refresh");
+    store.dispatch(
+      login({
+        displayName: "Tester",
+        email: "tester@example.com",
+        userId: "u1",
+      })
+    );
+
+    const postSpy = vi.spyOn(axios, "post").mockResolvedValue({
+      data: {
+        status: "success",
+        token: "fresh-jwt",
+        refreshToken: "fresh-refresh",
+      },
+    });
+
+    let adapterCalls = 0;
+    privateClient.defaults.adapter = async (config) => {
+      adapterCalls += 1;
+      return Promise.reject({
+        isAxiosError: true,
+        config,
+        response: { status: 401, data: { message: "Unauthorized" } },
+      });
+    };
+
+    await expect(privateClient.get("/notes")).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+
+    expect(adapterCalls).toBe(2);
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(LocalStorageConstants.JWT_TOKEN)).toBeNull();
+    expect(localStorage.getItem(LocalStorageConstants.REFRESH_TOKEN)).toBeNull();
+    expect(store.getState().user.isLoggedIn).toBe(false);
+    expect(window.location.href).toBe("/auth");
+  });
+
   it("clears tokens and redirects to /auth on 401 when refresh token is missing", async () => {
     localStorage.setItem(LocalStorageConstants.JWT_TOKEN, "jwt-only");
     const postSpy = vi.spyOn(axios, "post");

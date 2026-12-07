@@ -51,7 +51,8 @@ describe("API modules", () => {
 
     const created = await noteApi.create({ title: "Secret Note", text: "Body" });
     const sentBody = postSpy.mock.calls[0][1] as { title: string; text: string };
-    expect(sentBody.title).not.toBe("Secret Note");
+    expect(await Encryption.decryptData(sentBody.title, aesKey, true, true)).toBe("Secret Note");
+    expect(await Encryption.decryptData(sentBody.text, aesKey, true, true)).toBe("Body");
     expect(created.data?.title).toBe("Secret Note");
 
     vi.spyOn(privateClient, "delete").mockResolvedValueOnce({
@@ -89,7 +90,11 @@ describe("API modules", () => {
       },
     });
     const created = await bookmarkApi.create({ label: "Vitest", url: "https://vitest.dev" });
-    expect((postSpy.mock.calls[0][1] as { url: string }).url).not.toBe("https://vitest.dev");
+    const sentBookmark = postSpy.mock.calls[0][1] as { label: string; url: string };
+    expect(await Encryption.decryptData(sentBookmark.label, aesKey, true, true)).toBe("Vitest");
+    expect(await Encryption.decryptData(sentBookmark.url, aesKey, true, true)).toBe(
+      "https://vitest.dev"
+    );
     expect(created.data?.label).toBe("Vitest");
   });
 
@@ -114,7 +119,11 @@ describe("API modules", () => {
       },
     });
     await textTemplateApi.create({ title: "Intro", content: "<p>Hi</p>", placeholders: [] });
-    expect((postSpy.mock.calls[0][1] as { title: string }).title).not.toBe("Intro");
+    const sentTemplate = postSpy.mock.calls[0][1] as { title: string; content: string };
+    expect(await Encryption.decryptData(sentTemplate.title, aesKey, true, true)).toBe("Intro");
+    expect(await Encryption.decryptData(sentTemplate.content, aesKey, true, true)).toBe(
+      "<p>Hi</p>"
+    );
   });
 
   it("jobApplicationApi fetches stats, decrypts applications, and encrypts on create", async () => {
@@ -148,7 +157,9 @@ describe("API modules", () => {
       },
     });
     await jobApplicationApi.create({ company: "Acme", role: "Engineer", status: "Applied" });
-    expect((postSpy.mock.calls[0][1] as { company: string }).company).not.toBe("Acme");
+    const sentJob = postSpy.mock.calls[0][1] as { company: string; role: string };
+    expect(await Encryption.decryptData(sentJob.company, aesKey, true, true)).toBe("Acme");
+    expect(await Encryption.decryptData(sentJob.role, aesKey, true, true)).toBe("Engineer");
   });
 
   it("userApi, adminApi, and feedbackApi call expected endpoints and handle errors", async () => {

@@ -193,7 +193,10 @@ export class DataMigrationHelper {
 
             if (successfulUpdates.length > 0) {
                 try {
-                    await bulkUpdateFn(successfulUpdates);
+                    const updateResponse = await bulkUpdateFn(successfulUpdates);
+                    if (updateResponse?.status === "error") {
+                        throw new Error(updateResponse.err?.message || "Batch update failed");
+                    }
                 } catch (error) {
                     const errorMessage =
                         error instanceof Error ? error.message : "Batch update failed";
@@ -238,6 +241,9 @@ export class DataMigrationHelper {
 
             while (hasMore) {
                 const notesResponse = await noteApi.getAllRaw({ page, limit: PAGE_SIZE, sort: SORT });
+                if (notesResponse.status === "error") {
+                    throw new Error(notesResponse.err?.message || "Failed to fetch notes");
+                }
                 if (notesResponse.data && notesResponse.data.length > 0) {
                     const notes = notesResponse.data.map((note: any) => {
                         const textNote = new TextNote();
@@ -302,6 +308,9 @@ export class DataMigrationHelper {
 
             while (hasMore) {
                 const bookmarksResponse = await bookmarksApi.getAllRaw({ page, limit: PAGE_SIZE, sort: SORT });
+                if (bookmarksResponse.status === "error") {
+                    throw new Error(bookmarksResponse.err?.message || "Failed to fetch bookmarks");
+                }
                 if (bookmarksResponse.data && bookmarksResponse.data.length > 0) {
                     const bookmarks = bookmarksResponse.data.map((bookmark: any) => {
                         const bookmarkObj = new Bookmark();
@@ -366,6 +375,9 @@ export class DataMigrationHelper {
 
             while (hasMore) {
                 const templatesResponse = await textTemplatesApi.getAllRaw({ page, limit: PAGE_SIZE, sort: SORT });
+                if (templatesResponse.status === "error") {
+                    throw new Error(templatesResponse.err?.message || "Failed to fetch templates");
+                }
                 if (templatesResponse.data && templatesResponse.data.length > 0) {
                     const templates = templatesResponse.data.map((template: any) => {
                         const templateObj = new TextTemplate();
@@ -430,6 +442,9 @@ export class DataMigrationHelper {
 
             while (hasMore) {
                 const jobsResponse = await jobApplicationApi.getAllRaw({ page, limit: PAGE_SIZE, sort: SORT });
+                if (jobsResponse.status === "error") {
+                    throw new Error(jobsResponse.err?.message || "Failed to fetch job applications");
+                }
                 if (jobsResponse.data && jobsResponse.data.length > 0) {
                     const jobs = jobsResponse.data.map((job: any) => {
                         const jobObj = new JobApplication();
