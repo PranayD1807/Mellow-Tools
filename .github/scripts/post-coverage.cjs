@@ -1,6 +1,13 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
+const UNIFIED_MARKER = "<!-- coverage-comment:unified -->";
+const LEGACY_MARKERS = [
+  "<!-- coverage-comment:backend -->",
+  "<!-- coverage-comment:frontend -->",
+];
+const SECTION_ORDER = ["backend", "frontend"];
+
 function badgeForPct(pct) {
   if (pct >= 80) return "🟢";
   if (pct >= 50) return "🟡";
@@ -26,10 +33,13 @@ function normalizeToWorkspaceRel(fileKey, workspaceRoot, workspacePrefix) {
   return normalizedKey.replace(/^\/+/, "");
 }
 
-function buildMarkdown({ marker, title, summary, changedFileRows }) {
+function buildSectionMarkdown({ sectionKey, title, summary, changedFileRows }) {
+  const startMarker = `<!-- coverage-section:${sectionKey}:start -->`;
+  const endMarker = `<!-- coverage-section:${sectionKey}:end -->`;
   const total = summary.total || {};
+
   const lines = [
-    marker,
+    startMarker,
     `### ${title}`,
     "",
     "| Metric | Covered / Total | Percentage |",
@@ -54,15 +64,51 @@ function buildMarkdown({ marker, title, summary, changedFileRows }) {
     );
   }
 
+  lines.push(endMarker);
   return lines.join("\n");
+}
+
+function extractSections(body) {
+  const sections = {};
+  if (typeof body !== "string") return sections;
+
+  const regex =
+    /<!-- coverage-section:([a-z0-9_-]+):start -->[\s\S]*?<!-- coverage-section:\1:end -->/g;
+  for (const match of body.matchAll(regex)) {
+    sections[match[1]] = match[0];
+  }
+  return sections;
+}
+
+function composeUnifiedBody(sectionsMap) {
+  const orderedKeys = [
+    ...SECTION_ORDER.filter((k) => sectionsMap[k]),
+    ...Object.keys(sectionsMap).filter((k) => !SECTION_ORDER.includes(k)),
+  ];
+
+  return [
+    UNIFIED_MARKER,
+    "## 📊 Code Coverage Summary",
+    "",
+    orderedKeys.map((k) => sectionsMap[k]).join("\n\n---\n\n"),
+  ].join("\n");
+}
+
+async function listPrComments(github, context) {
+  return github.paginate(github.rest.issues.listComments, {
+    owner: context.repo.owner,
+    repo: context.repo.repo,
+    issue_number: context.payload.pull_request.number,
+    per_page: 100,
+  });
 }
 
 module.exports = async function postCoverage({
   github,
   context,
   core,
+  sectionKey,
   title,
-  marker,
   summaryPath,
   workspacePrefix,
 }) {
@@ -106,8 +152,14 @@ module.exports = async function postCoverage({
     }
   }
 
-  const body = buildMarkdown({ marker, title, summary, changedFileRows });
-  await core.summary.addRaw(`${body}\n`).write();
+  const sectionBlock = buildSectionMarkdown({
+    sectionKey,
+    title,
+    summary,
+    changedFileRows,
+  });
+
+  await core.summary.addRaw(`${sectionBlock}\n`).write();
 
   if (!pr) return;
 
@@ -117,29 +169,84 @@ module.exports = async function postCoverage({
   }
 
   try {
-    const comments = await github.paginate(github.rest.issues.listComments, {
-      owner: context.repo.owner,
-      repo: context.repo.repo,
-      issue_number: pr.number,
-      per_page: 100,
-    });
+    let comments = await listPrComments(github, context);
 
-    const existing = comments.find((c) => typeof c.body === "string" && c.body.includes(marker));
+    // Clean up any legacy per-suite comments if present
+    const legacyComments = comments.filter(
+      (c) => typeof c.body === "string" && LEGACY_MARKERS.some((m) => c.body.includes(m))
+    );
+    for (const legacy of legacyComments) {
+      try {
+        await github.rest.issues.deleteComment({
+          owner: context.repo.owner,
+          repo: context.repo.repo,
+          comment_id: legacy.id,
+        });
+      } catch (_err) {
+        // Best-effort cleanup
+      }
+    }
 
-    if (existing) {
+    const unifiedComments = comments.filter(
+      (c) => typeof c.body === "string" && c.body.includes(UNIFIED_MARKER)
+    );
+
+    const sectionsMap = {};
+    for (const c of unifiedComments) {
+      Object.assign(sectionsMap, extractSections(c.body));
+    }
+    sectionsMap[sectionKey] = sectionBlock;
+
+    const initialBody = composeUnifiedBody(sectionsMap);
+
+    if (unifiedComments.length > 0) {
       await github.rest.issues.updateComment({
         owner: context.repo.owner,
         repo: context.repo.repo,
-        comment_id: existing.id,
-        body,
+        comment_id: unifiedComments[0].id,
+        body: initialBody,
       });
     } else {
       await github.rest.issues.createComment({
         owner: context.repo.owner,
         repo: context.repo.repo,
         issue_number: pr.number,
-        body,
+        body: initialBody,
       });
+    }
+
+    // Reconcile concurrent updates/creates from parallel CI workflows
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    comments = await listPrComments(github, context);
+    const latestUnified = comments.filter(
+      (c) => typeof c.body === "string" && c.body.includes(UNIFIED_MARKER)
+    );
+
+    if (latestUnified.length > 0) {
+      const mergedSections = {};
+      for (const c of latestUnified) {
+        Object.assign(mergedSections, extractSections(c.body));
+      }
+      mergedSections[sectionKey] = sectionBlock;
+      const mergedBody = composeUnifiedBody(mergedSections);
+
+      const primary = latestUnified[0];
+      if (primary.body !== mergedBody) {
+        await github.rest.issues.updateComment({
+          owner: context.repo.owner,
+          repo: context.repo.repo,
+          comment_id: primary.id,
+          body: mergedBody,
+        });
+      }
+
+      for (const extra of latestUnified.slice(1)) {
+        await github.rest.issues.deleteComment({
+          owner: context.repo.owner,
+          repo: context.repo.repo,
+          comment_id: extra.id,
+        });
+      }
     }
   } catch (err) {
     core.warning(`Unable to post PR coverage comment: ${err.message}`);

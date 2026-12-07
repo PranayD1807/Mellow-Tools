@@ -47,8 +47,8 @@ jobs:
             github,
             context,
             core,
+            sectionKey: "backend",
             title: "Backend Code Coverage",
-            marker: "<!-- coverage-comment:backend -->",
             summaryPath: "server/coverage/coverage-summary.json",
             workspacePrefix: "server",
           });
