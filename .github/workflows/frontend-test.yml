@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ "main", "master" ]
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -29,5 +33,25 @@ jobs:
     - name: Run build
       run: npm run build
 
-    - name: Run tests
-      run: npm test
+    - name: Run tests with coverage
+      run: npm run test:coverage
+
+    - name: Post coverage summary
+      if: always() && hashFiles('client/coverage/coverage-summary.json') != ''
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const path = require("node:path");
+          const postCoverage = require(path.resolve(
+            process.env.GITHUB_WORKSPACE,
+            ".github/scripts/post-coverage.cjs"
+          ));
+          await postCoverage({
+            github,
+            context,
+            core,
+            title: "Frontend Code Coverage",
+            marker: "<!-- coverage-comment:frontend -->",
+            summaryPath: "client/coverage/coverage-summary.json",
+            workspacePrefix: "client",
+          });
