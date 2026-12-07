@@ -116,8 +116,12 @@ describe("DataMigrationHelper", () => {
       const sentUpdates = bulkUpdateFn.mock.calls[0][0];
       expect(sentUpdates).toHaveLength(1);
       expect(sentUpdates[0].id).toBe("n2");
-      expect(await Encryption.decryptData(sentUpdates[0].data.title, aesKey)).toBe("Plain Title");
-      expect(await Encryption.decryptData(sentUpdates[0].data.text, aesKey)).toBe("Plain Body");
+      expect(await Encryption.decryptData(sentUpdates[0].data.title, aesKey, true, true)).toBe(
+        "Plain Title"
+      );
+      expect(await Encryption.decryptData(sentUpdates[0].data.text, aesKey, true, true)).toBe(
+        "Plain Body"
+      );
     });
 
     it("records per-item encryption failures and rolls back counts on bulkUpdate failure", async () => {

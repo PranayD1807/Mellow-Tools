@@ -169,6 +169,7 @@ describe("Auth & auth forms", () => {
     await waitFor(() => {
       expect(validateSpy).toHaveBeenCalledWith("u-2fa", "123456");
       expect(store.getState().user.isLoggedIn).toBe(true);
+      expect(toast.success).toHaveBeenCalledWith("Login successful!");
     });
   });
 
