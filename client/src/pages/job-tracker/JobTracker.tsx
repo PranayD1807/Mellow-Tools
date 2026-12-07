@@ -26,6 +26,7 @@ const JobTracker = () => {
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sortOrder, setSortOrder] = useState<string>("-appliedOn");
+  const [dateRange, setDateRange] = useState({ startDate: "", endDate: "" });
   const [stats, setStats] = useState({ total: 0, Applied: 0, Interviewing: 0, Offer: 0, Rejected: 0 });
 
 
@@ -35,9 +36,10 @@ const JobTracker = () => {
       page,
       limit,
       status: statusFilter,
-      sort: sortOrder
+      sort: sortOrder,
+      ...dateRange,
     }, signal);
-  }, [statusFilter, sortOrder]);
+  }, [statusFilter, sortOrder, dateRange]);
   const filterFunction = useCallback((app: JobApplication, query: string) => {
     const lowerQuery = query.toLowerCase();
     return !!(
@@ -69,11 +71,11 @@ const JobTracker = () => {
 
   const fetchStats = useCallback(async () => {
     if (!isLoggedIn) return;
-    const res = await jobApplicationApi.getStats();
+    const res = await jobApplicationApi.getStats(dateRange);
     if (res.status === "success" && res.data) {
       setStats(res.data);
     }
-  }, [isLoggedIn]);
+  }, [isLoggedIn, dateRange]);
 
   const handleDelete = async (docId: string) => {
     try {
@@ -151,6 +153,11 @@ const JobTracker = () => {
       setSearchTerm("");
       setStatusFilter("all");
       setSortOrder("-appliedOn");
+      setDateRange((currentRange) =>
+        currentRange.startDate || currentRange.endDate
+          ? { startDate: "", endDate: "" }
+          : currentRange
+      );
     }
   }, [isLoggedIn, fetchStats, setApplications]);
 
@@ -169,7 +176,7 @@ const JobTracker = () => {
         w="100%"
         mt={2}
       >
-        <JobTrackerStats stats={stats} />
+        <JobTrackerStats stats={stats} dateRange={dateRange} />
 
         {isLoggedIn && (
           <JobTrackerFilters
@@ -185,6 +192,8 @@ const JobTracker = () => {
             statusOptions={statusFilterOptions}
             sortOptions={sortOptions}
             handleCreateApplication={handleCreateApplication}
+            dateRange={dateRange}
+            setDateRange={setDateRange}
           />
         )}
 

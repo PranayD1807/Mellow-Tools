@@ -94,9 +94,10 @@ export function getOne(Model, popOptions, preFilter = {}) {
     });
 }
 
-export function getAll(Model, preFilter = {}, searchableFields = []) {
+export function getAll(Model, preFilter = {}, searchableFields = [], queryStringOverride) {
     return catchAsync(async (req, res, _next) => {
-        const features = new APIFeatures(Model.find(preFilter), req.query)
+        const queryString = queryStringOverride || req.query;
+        const features = new APIFeatures(Model.find(preFilter), queryString)
             .search(searchableFields)
             .filter()
             .sort()
@@ -108,8 +109,8 @@ export function getAll(Model, preFilter = {}, searchableFields = []) {
         features.paginate();
         const doc = await features.query;
 
-        const page = req.query.page * 1 || 1;
-        const limit = req.query.limit * 1 || 100;
+        const page = queryString.page * 1 || 1;
+        const limit = queryString.limit * 1 || 100;
         const totalPages = Math.ceil(totalResults / limit);
 
         res.status(200).json({

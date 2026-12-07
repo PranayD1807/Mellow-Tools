@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import JobTracker from "./JobTracker";
 import jobApplicationApi from "@/api/modules/jobApplication.api";
 import { JobApplication } from "@/models/JobApplication";
 import { defaultLoggedInUser, renderWithProviders } from "@/test/testUtils";
+import { login, logout } from "@/store/userSlice";
 
 vi.mock("react-toastify", () => ({
   toast: {
@@ -77,6 +78,63 @@ describe("JobTracker page", () => {
       expect(screen.queryByText("Acme Corp")).not.toBeInTheDocument();
       expect(screen.getAllByText("Beta Labs").length).toBeGreaterThan(0);
     });
+  });
+
+  it("applies date presets to the list and stats, clears them, and resets them on logout", async () => {
+    const user = userEvent.setup();
+    const getStatsSpy = vi.spyOn(jobApplicationApi, "getStats").mockResolvedValue({
+      status: "success",
+      data: { total: 0, Applied: 0, Interviewing: 0, Offer: 0, Rejected: 0 },
+    });
+    const getAllSpy = vi.spyOn(jobApplicationApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [],
+    });
+
+    const { store } = renderWithProviders(<JobTracker />, { preloadedUser: defaultLoggedInUser });
+    await user.click(screen.getByRole("button", { name: "Last 7 days" }));
+
+    const fromInput = screen.getByLabelText("From") as HTMLInputElement;
+    const toInput = screen.getByLabelText("To") as HTMLInputElement;
+    expect(fromInput.value).not.toBe("");
+    expect(toInput.value).not.toBe("");
+
+    await waitFor(() => {
+      expect(getStatsSpy).toHaveBeenCalledWith({
+        startDate: fromInput.value,
+        endDate: toInput.value,
+      });
+      expect(getAllSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ startDate: fromInput.value, endDate: toInput.value }),
+        expect.anything()
+      );
+    });
+    expect(screen.getByText(/Stats filtered to/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(fromInput.value).toBe("");
+    expect(toInput.value).toBe("");
+
+    fireEvent.change(toInput, { target: { value: "2026-05-31" } });
+    expect(fromInput.value).toBe("");
+    expect(toInput.value).toBe("2026-05-31");
+    fireEvent.change(fromInput, { target: { value: "2026-05-01" } });
+    fireEvent.change(toInput, { target: { value: "" } });
+    expect(fromInput.value).toBe("2026-05-01");
+    expect(toInput.value).toBe("");
+
+    await user.click(screen.getByRole("button", { name: "Last 7 days" }));
+    store.dispatch(logout());
+    await waitFor(() => {
+      expect(screen.queryByLabelText("From")).not.toBeInTheDocument();
+    });
+    store.dispatch(login({
+      displayName: "Test User",
+      email: "test@example.com",
+      userId: "user-123",
+    }));
+    expect(await screen.findByLabelText("From")).toHaveValue("");
+    expect(screen.getByLabelText("To")).toHaveValue("");
   });
 
   it("creates, updates, and deletes a job application", async () => {
