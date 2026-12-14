@@ -56,6 +56,12 @@ vi.mock("@/api/modules/textTemplates.api", () => ({
   },
 }));
 
+vi.mock("@/api/modules/tags.api", () => ({
+  default: {
+    getAll: vi.fn().mockResolvedValue({ status: "success", data: [] }),
+  },
+}));
+
 vi.mock("@/api/modules/admin.api", () => ({
   default: {
     getStats: vi.fn().mockResolvedValue({ response: null, err: new Error("Denied") }),

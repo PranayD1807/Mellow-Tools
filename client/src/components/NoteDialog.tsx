@@ -89,7 +89,14 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
               initialValues={formattedInitialValues}
               validate={validateForm}
               onSubmit={async (values, actions) => {
-                await onSave(values);
+                const includeTags =
+                  values.tags.length > 0 ||
+                  (initialValues.tags && initialValues.tags.length > 0);
+                await onSave({
+                  title: values.title,
+                  text: values.text,
+                  ...(includeTags ? { tags: values.tags } : {}),
+                });
                 setOpen(false);
                 actions.resetForm();
               }}

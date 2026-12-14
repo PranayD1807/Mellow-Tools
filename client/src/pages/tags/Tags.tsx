@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Badge,
   Box,
+  chakra,
   Flex,
   Grid,
   Heading,
@@ -196,9 +197,8 @@ const Tags = () => {
                     />
                     <HStack gap={1.5} wrap="wrap">
                       {TAG_COLORS.map((color) => (
-                        <Box
+                        <chakra.button
                           key={color}
-                          as="button"
                           type="button"
                           w="20px"
                           h="20px"
@@ -304,9 +304,8 @@ const Tags = () => {
                           </HStack>
                           <HStack gap={1.5} wrap="wrap">
                             {TAG_COLORS.map((color) => (
-                              <Box
+                              <chakra.button
                                 key={color}
-                                as="button"
                                 type="button"
                                 w="16px"
                                 h="16px"

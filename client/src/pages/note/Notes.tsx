@@ -302,8 +302,7 @@ const Notes = () => {
               .map((tag) => (
                 <Badge
                   key={tag.id}
-                  as="button"
-                  type="button"
+                  asChild
                   px={2.5}
                   py={1}
                   borderRadius="full"
@@ -312,7 +311,7 @@ const Notes = () => {
                   style={{ backgroundColor: tag.color || "#3182ce", color: "#fff" }}
                   onClick={() => handleToggleTagFilter(tag.id)}
                 >
-                  {tag.name} ×
+                  <button type="button">{tag.name} ×</button>
                 </Badge>
               ))}
             <Button size="xs" variant="ghost" onClick={() => setSelectedTagIds([])}>

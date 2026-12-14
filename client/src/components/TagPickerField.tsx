@@ -73,8 +73,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
             {selectedTags.map((tag) => (
               <Badge
                 key={tag.id}
-                as="button"
-                type="button"
+                asChild
                 px={2.5}
                 py={1}
                 borderRadius="full"
@@ -83,7 +82,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
                 style={{ backgroundColor: tag.color || "#3182ce", color: "#fff" }}
                 onClick={() => handleToggle(tag.id)}
               >
-                {tag.name} ×
+                <button type="button">{tag.name} ×</button>
               </Badge>
             ))}
           </Flex>
@@ -129,8 +128,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
               {filteredTags.map((tag) => (
                 <Badge
                   key={tag.id}
-                  as="button"
-                  type="button"
+                  asChild
                   px={2}
                   py={0.5}
                   borderRadius="full"
@@ -142,7 +140,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
                   }}
                   onClick={() => handleToggle(tag.id)}
                 >
-                  + {tag.name}
+                  <button type="button">+ {tag.name}</button>
                 </Badge>
               ))}
             </Flex>
