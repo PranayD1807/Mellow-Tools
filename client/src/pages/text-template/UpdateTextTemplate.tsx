@@ -18,6 +18,9 @@ import { Field } from "@/components/ui/field";
 import { InputGroup } from "@/components/ui/input-group";
 import { MdOutlineDeleteOutline } from "react-icons/md";
 import textTemplateApi from "@/api/modules/textTemplates.api";
+import tagsApi from "@/api/modules/tags.api";
+import TagPickerField from "@/components/TagPickerField";
+import { Tag } from "@/models/Tag";
 import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
@@ -70,6 +73,8 @@ const UpdateTextTemplate = () => {
     { tag: string; defaultText?: string }[]
   >([]);
   const [title, setTitle] = useState("");
+  const [availableTags, setAvailableTags] = useState<Tag[]>([]);
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
@@ -100,13 +105,29 @@ const UpdateTextTemplate = () => {
       }
     };
 
+    const controller = new AbortController();
+    tagsApi.getAll({ limit: 100 }, controller.signal).then((res) => {
+      if (res.data) setAvailableTags(res.data);
+    });
+
     loadTemplateData();
+    return () => controller.abort();
   }, [id]);
+
+  const handleCreateTag = async (name: string, color: string): Promise<Tag | null> => {
+    const res = await tagsApi.create({ name, color });
+    if (res.data) {
+      setAvailableTags((prev) => [...prev, res.data!]);
+      return res.data;
+    }
+    return null;
+  };
 
   useEffect(() => {
     if (template) {
       // Set title
       setTitle(template.title || "");
+      setSelectedTagIds(template.tags || []);
 
       // Set placeholders
       if (template.placeholders) {
@@ -157,6 +178,7 @@ const UpdateTextTemplate = () => {
         tag: p.tag,
         defaultValue: p.defaultText,
       })),
+      tags: selectedTagIds,
     });
 
     try {
@@ -250,6 +272,12 @@ const UpdateTextTemplate = () => {
               onChange={(e) => setTitle(e.target.value)}
             />
           </Field>
+          <TagPickerField
+            availableTags={availableTags}
+            selectedTagIds={selectedTagIds}
+            onChange={setSelectedTagIds}
+            onCreateTag={handleCreateTag}
+          />
           <Separator />
           {/* List of placeholders */}
           <Text fontSize="md" fontWeight="bold" h="30px">

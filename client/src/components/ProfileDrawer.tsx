@@ -43,6 +43,11 @@ const ProfileDrawer: React.FC<ProfileDrawerProps> = ({ open, onOpenChange }) => 
         navigate("/2fa");
     };
 
+    const handleManageTags = () => {
+        onOpenChange({ open: false });
+        navigate("/tags");
+    };
+
     const handleMigrateData = () => {
         onOpenChange({ open: false });
         setIsMigrationDialogOpen(true);
@@ -96,6 +101,16 @@ const ProfileDrawer: React.FC<ProfileDrawerProps> = ({ open, onOpenChange }) => 
                                     data-testid="2fa-drawer-button"
                                 >
                                     Two-Factor Auth 🛡️
+                                </Button>
+                            </Box>
+                            <Box>
+                                <Button
+                                    variant="outline"
+                                    width="100%"
+                                    onClick={handleManageTags}
+                                    data-testid="manage-tags-drawer-button"
+                                >
+                                    Manage Tags 🏷️
                                 </Button>
                             </Box>
                             {/* Show migration button for old users (no encryptionStatus) or MIGRATED users */}

@@ -23,6 +23,7 @@ import "./Scrollbar.css";
 import JobTracker from "./pages/job-tracker/JobTracker";
 import LandingPage from "./pages/landing/LandingPage";
 import Bookmarks from "./pages/bookmarks/Bookmarks";
+import Tags from "./pages/tags/Tags";
 import UpdatePassword from "@/pages/auth/UpdatePassword";
 import TwoFactorAuth from "./pages/auth/TwoFactorAuth";
 
@@ -87,6 +88,7 @@ const router = createBrowserRouter(
         />
       </Route>
       <Route path="notes" element={<ProtectedRoute component={<Notes />} />} />
+      <Route path="tags" element={<ProtectedRoute component={<Tags />} />} />
       <Route
         path="bookmarks"
         element={<ProtectedRoute component={<Bookmarks />} />}

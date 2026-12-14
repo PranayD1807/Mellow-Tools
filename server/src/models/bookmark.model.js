@@ -22,6 +22,10 @@ const bookmarkSchema = new mongoose.Schema({
         type: String,
         default: "https://i.ibb.co/xhcQL9Y/website.png"
     },
+    tags: [{
+        type: Schema.Types.ObjectId,
+        ref: "Tag",
+    }],
 }, {
     ...modelOptions,
 });

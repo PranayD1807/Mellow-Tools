@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { Formik, Field as FormikField } from "formik";
 import { Field } from "@/components/ui/field";
+import TagPickerField from "@/components/TagPickerField";
+import { Tag } from "@/models/Tag";
 
 const validateForm = (values: { title: string; text?: string }) => {
   const errors: { title?: string; text?: string } = {};
@@ -31,11 +33,13 @@ const validateForm = (values: { title: string; text?: string }) => {
 
 interface NoteDialogProps {
   children?: ReactNode;
-  onSave: (values: { title: string; text: string }) => Promise<void>;
-  initialValues?: Partial<{ title: string; text: string }>;
+  onSave: (values: { title: string; text: string; tags?: string[] }) => Promise<void>;
+  initialValues?: Partial<{ title: string; text: string; tags?: string[] }>;
   title?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  availableTags?: Tag[];
+  onCreateTag?: (name: string, color: string) => Promise<Tag | null>;
 }
 
 const NoteDialog: React.FC<NoteDialogProps> = ({
@@ -45,6 +49,8 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
   title = "Add Note",
   open: controlledOpen,
   onOpenChange: setControlledOpen,
+  availableTags = [],
+  onCreateTag,
 }) => {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
 
@@ -60,6 +66,7 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
   const formattedInitialValues = {
     title: initialValues.title || "",
     text: initialValues.text || "",
+    tags: initialValues.tags || [],
   };
 
   return (
@@ -78,6 +85,7 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
           </DialogHeader>
           <DialogBody>
             <Formik
+              enableReinitialize
               initialValues={formattedInitialValues}
               validate={validateForm}
               onSubmit={async (values, actions) => {
@@ -92,6 +100,7 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
                 errors,
                 touched,
                 handleChange,
+                setFieldValue,
                 isSubmitting,
               }) => (
                 <form onSubmit={handleSubmit}>
@@ -129,6 +138,13 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
                         value={values.text || ""}
                       />
                     </Field>
+
+                    <TagPickerField
+                      availableTags={availableTags}
+                      selectedTagIds={values.tags}
+                      onChange={(nextTags) => setFieldValue("tags", nextTags)}
+                      onCreateTag={onCreateTag}
+                    />
 
                     <DialogFooter justifyContent="flex-end" w="100%">
                       <DialogActionTrigger asChild>

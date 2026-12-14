@@ -1,16 +1,24 @@
 import { createOne, updateOne, getAll, getOne, deleteOne, bulkUpdate } from "./handlerFactory.js";
 import noteModel from "../models/note.model.js";
+import catchAsync from "../utils/catchAsync.js";
+import { validateUserTags } from "../utils/tagValidator.js";
 
-export const createNote = (req, res, next) => {
+export const createNote = catchAsync(async (req, res, next) => {
+    const tagError = await validateUserTags(req.body.tags, req.user.id);
+    if (tagError) return next(tagError);
+
     req.body.user = req.user.id;
     return createOne(noteModel)(req, res, next);
-};
+});
 
-export const updateNote = (req, res, next) => {
+export const updateNote = catchAsync(async (req, res, next) => {
+    const tagError = await validateUserTags(req.body.tags, req.user.id);
+    if (tagError) return next(tagError);
+
     const userFilter = { user: req.user.id };
-    const allowedFields = ['title', 'text'];
+    const allowedFields = ['title', 'text', 'tags'];
     return updateOne(noteModel, userFilter, allowedFields)(req, res, next);
-};
+});
 
 export const getAllNotes = (req, res, next) => {
     const preFilter = { user: req.user.id };

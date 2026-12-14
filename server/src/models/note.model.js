@@ -15,6 +15,10 @@ const noteSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
+    tags: [{
+        type: Schema.Types.ObjectId,
+        ref: "Tag",
+    }],
 }, {
     ...modelOptions,
 });

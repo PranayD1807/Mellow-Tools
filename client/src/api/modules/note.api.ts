@@ -13,13 +13,16 @@ const noteEndpoints = {
 };
 
 const noteApi = {
-  getAll: async (params: { page?: number; limit?: number; sort?: string } = {}, signal?: AbortSignal): Promise<ApiResponse<TextNote[]>> => {
+  getAll: async (params: { page?: number; limit?: number; sort?: string; tags?: string[] } = {}, signal?: AbortSignal): Promise<ApiResponse<TextNote[]>> => {
     try {
       const queryParams = new URLSearchParams();
       queryParams.append("fields", "-user");
       if (params.page) queryParams.append("page", params.page.toString());
       if (params.limit) queryParams.append("limit", params.limit.toString());
       if (params.sort) queryParams.append("sort", params.sort);
+      if (params.tags && params.tags.length > 0) {
+        queryParams.append("tags[in]", params.tags.join(","));
+      }
 
       const endpoint = `notes?${queryParams.toString()}`;
 

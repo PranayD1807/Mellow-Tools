@@ -8,6 +8,7 @@ export class TextTemplate extends EncryptableEntity {
     tag: string;
     defaultValue?: string;
   }>;
+  tags?: string[];
   user!: string;
   createdAt!: string;
   updatedAt!: string;
@@ -28,6 +29,7 @@ export class CreateTextTemplateData extends EncryptableEntity {
     tag: string;
     defaultValue?: string;
   }>;
+  tags?: string[];
 
   encryptFields(): (keyof this)[] {
     return ["title", "content", "placeholders"];

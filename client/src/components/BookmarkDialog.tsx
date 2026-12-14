@@ -1,6 +1,7 @@
 import { ReactNode, useState } from "react";
 import { HStack, VStack, Input, Textarea } from "@chakra-ui/react";
 import { Button } from "@/components/ui/button";
+import TagPickerField from "@/components/TagPickerField";
 import {
   DialogActionTrigger,
   DialogBody,
@@ -15,6 +16,7 @@ import {
 import { Formik, Field as FormikField } from "formik";
 import { Field } from "@/components/ui/field";
 import { CreateBookmarkData } from "@/models/Bookmark";
+import { Tag } from "@/models/Tag";
 
 const validateBookmarkForm = (values: { label: string; url: string }) => {
   const errors: { label?: string; url?: string } = {};
@@ -37,6 +39,8 @@ interface BookmarkDialogProps {
   title?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  availableTags?: Tag[];
+  onCreateTag?: (name: string, color: string) => Promise<Tag | null>;
 }
 
 const BookmarkDialog: React.FC<BookmarkDialogProps> = ({
@@ -46,6 +50,8 @@ const BookmarkDialog: React.FC<BookmarkDialogProps> = ({
   title = "Add Bookmark",
   open: controlledOpen,
   onOpenChange: setControlledOpen,
+  availableTags = [],
+  onCreateTag,
 }) => {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
 
@@ -62,6 +68,7 @@ const BookmarkDialog: React.FC<BookmarkDialogProps> = ({
     label: initialValues.label || "",
     note: initialValues.note || "",
     url: initialValues.url || "",
+    tags: initialValues.tags || [],
   };
 
   return (
@@ -80,6 +87,7 @@ const BookmarkDialog: React.FC<BookmarkDialogProps> = ({
           </DialogHeader>
           <DialogBody>
             <Formik
+              enableReinitialize
               initialValues={formattedInitialValues}
               validate={validateBookmarkForm}
               onSubmit={async (values, actions) => {
@@ -87,6 +95,7 @@ const BookmarkDialog: React.FC<BookmarkDialogProps> = ({
                   label: values.label,
                   note: values.note,
                   url: values.url,
+                  tags: values.tags,
                 });
 
                 await onSave(data);
@@ -100,6 +109,7 @@ const BookmarkDialog: React.FC<BookmarkDialogProps> = ({
                 errors,
                 touched,
                 handleChange,
+                setFieldValue,
                 isSubmitting,
               }) => (
                 <form onSubmit={handleSubmit}>
@@ -154,6 +164,13 @@ const BookmarkDialog: React.FC<BookmarkDialogProps> = ({
                         value={values.note || ""}
                       />
                     </Field>
+
+                    <TagPickerField
+                      availableTags={availableTags}
+                      selectedTagIds={values.tags}
+                      onChange={(nextTags) => setFieldValue("tags", nextTags)}
+                      onCreateTag={onCreateTag}
+                    />
 
                     <DialogFooter justifyContent="flex-end" w="100%">
                       <DialogActionTrigger asChild>

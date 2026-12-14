@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  Badge,
   Flex,
   Text,
   IconButton,
@@ -11,6 +12,7 @@ import { MdEdit, MdDelete } from "react-icons/md";
 import DeleteConfirmationDialog from "./DeleteConfirmationDialog";
 
 import { Bookmark, CreateBookmarkData } from "@/models/Bookmark";
+import { Tag } from "@/models/Tag";
 import BookmarkDialog from "./BookmarkDialog";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "./ui/menu";
 import { HiOutlineDotsVertical } from "react-icons/hi";
@@ -19,6 +21,10 @@ import { Tooltip } from "./ui/tooltip";
 
 interface BookmarksGridProps {
   bookmarks: Bookmark[];
+  tags?: Tag[];
+  selectedTagIds?: string[];
+  onTagClick?: (tagId: string) => void;
+  onCreateTag?: (name: string, color: string) => Promise<Tag | null>;
   handleDeleteBookmark: (docId: string) => Promise<void>;
   handleUpdateBookmark: (
     docId: string,
@@ -28,11 +34,20 @@ interface BookmarksGridProps {
 
 const BookmarksGrid: React.FC<BookmarksGridProps> = ({
   bookmarks,
+  tags = [],
+  selectedTagIds = [],
+  onTagClick,
+  onCreateTag,
   handleDeleteBookmark,
   handleUpdateBookmark,
 }) => {
   const [editingBookmark, setEditingBookmark] = React.useState<Bookmark | null>(null);
   const [deletingBookmark, setDeletingBookmark] = React.useState<Bookmark | null>(null);
+
+  const tagMap = React.useMemo(
+    () => new Map(tags.map((t) => [t.id, t])),
+    [tags]
+  );
 
   return (
     <Flex
@@ -47,10 +62,12 @@ const BookmarksGrid: React.FC<BookmarksGridProps> = ({
           as={Flex}
           key={bookmark.id}
           border="1px"
-          aspectRatio="1"
+          w={{ base: "125px", md: "155px" }}
+          minH={{ base: "125px", md: "155px" }}
           borderRadius="md"
           boxShadow="md"
-          p={2}
+          p={3}
+          pos="relative"
           _hover={{ "& > button": { opacity: 1 } }}
         >
           <Tooltip content={bookmark.note} disabled={!bookmark.note}>
@@ -79,6 +96,51 @@ const BookmarksGrid: React.FC<BookmarksGridProps> = ({
                   {bookmark.label}
                 </Text>
               </LinkOverlay>
+
+              {bookmark.tags && bookmark.tags.length > 0 && (() => {
+                const resolvedTags = bookmark.tags
+                  .map((tagId) => tagMap.get(tagId))
+                  .filter((tag): tag is Tag => !!tag);
+                if (resolvedTags.length === 0) return null;
+                const firstTag = resolvedTags[0];
+                const extraTags = resolvedTags.slice(1);
+                const isSelected = selectedTagIds.includes(firstTag.id);
+
+                return (
+                  <Flex wrap="nowrap" gap={1} justify="center" align="center" w="full" maxW={{ base: "110px", md: "135px" }} zIndex={1}>
+                    <Badge
+                      key={firstTag.id}
+                      size="xs"
+                      px={1.5}
+                      maxW={extraTags.length > 0 ? "85px" : "120px"}
+                      truncate
+                      borderRadius="full"
+                      cursor={onTagClick ? "pointer" : "default"}
+                      variant={isSelected ? "solid" : "subtle"}
+                      style={{
+                        backgroundColor: isSelected ? firstTag.color || "#3182ce" : undefined,
+                        color: isSelected ? "#fff" : firstTag.color || "#3182ce",
+                        borderColor: firstTag.color || "#3182ce",
+                      }}
+                      onClick={(e) => {
+                        if (!onTagClick) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onTagClick(firstTag.id);
+                      }}
+                    >
+                      {firstTag.name}
+                    </Badge>
+                    {extraTags.length > 0 && (
+                      <Tooltip content={extraTags.map((t) => t.name).join(", ")}>
+                        <Badge size="xs" px={1.5} borderRadius="full" variant="outline" flexShrink={0}>
+                          +{extraTags.length}
+                        </Badge>
+                      </Tooltip>
+                    )}
+                  </Flex>
+                );
+              })()}
             </VStack>
           </Tooltip>
 
@@ -127,7 +189,10 @@ const BookmarksGrid: React.FC<BookmarksGridProps> = ({
             label: editingBookmark.label,
             note: editingBookmark.note,
             url: editingBookmark.url,
+            tags: editingBookmark.tags || [],
           }}
+          availableTags={tags}
+          onCreateTag={onCreateTag}
           title="Edit Bookmark"
         />
       )}
