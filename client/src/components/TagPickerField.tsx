@@ -1,19 +1,9 @@
 import React, { useMemo, useRef, useState } from "react";
-import { Badge, chakra, Flex, HStack, Input, Text, VStack } from "@chakra-ui/react";
+import { Badge, Flex, Input, Text, VStack } from "@chakra-ui/react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Tag } from "@/models/Tag";
-
-const TAG_COLORS = [
-  "#3182ce",
-  "#38a169",
-  "#805ad5",
-  "#d69e2e",
-  "#e53e3e",
-  "#dd6b20",
-  "#319795",
-  "#d53f8c",
-];
+import TagColorPicker, { TAG_COLORS } from "@/components/TagColorPicker";
 
 interface TagPickerFieldProps {
   availableTags: Tag[];
@@ -192,23 +182,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
                 borderTopWidth={filteredTags.length > 0 ? "1px" : "0"}
                 wrap="wrap"
               >
-                <HStack gap={1.5}>
-                  {TAG_COLORS.map((color) => (
-                    <chakra.button
-                      key={color}
-                      type="button"
-                      w="16px"
-                      h="16px"
-                      borderRadius="full"
-                      bg={color}
-                      border={newColor === color ? "2px solid" : "none"}
-                      borderColor="fg"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => setNewColor(color)}
-                      aria-label={`Select tag color ${color}`}
-                    />
-                  ))}
-                </HStack>
+                <TagColorPicker value={newColor} onChange={setNewColor} size="sm" />
                 <Button
                   type="button"
                   size="xs"

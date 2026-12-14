@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Badge,
   Box,
-  chakra,
   Flex,
   Grid,
   Heading,
@@ -12,6 +11,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
+import TagColorPicker, { TAG_COLORS } from "@/components/TagColorPicker";
 import { MdAdd, MdCheck, MdClose, MdDelete, MdEdit, MdLabel } from "react-icons/md";
 import { IoSearch } from "react-icons/io5";
 import { useSelector } from "react-redux";
@@ -21,17 +21,6 @@ import { Tag } from "@/models/Tag";
 import { RootState } from "@/store/store";
 import { Button } from "@/components/ui/button";
 import SEO from "@/components/SEO";
-
-const TAG_COLORS = [
-  "#3182ce",
-  "#38a169",
-  "#805ad5",
-  "#d69e2e",
-  "#e53e3e",
-  "#dd6b20",
-  "#319795",
-  "#d53f8c",
-];
 
 const Tags = () => {
   const isLoggedIn = useSelector((state: RootState) => state.user.isLoggedIn);
@@ -195,22 +184,7 @@ const Tags = () => {
                       onChange={(e) => setNewName(e.target.value)}
                       flex={1}
                     />
-                    <HStack gap={1.5} wrap="wrap">
-                      {TAG_COLORS.map((color) => (
-                        <chakra.button
-                          key={color}
-                          type="button"
-                          w="20px"
-                          h="20px"
-                          borderRadius="full"
-                          bg={color}
-                          border={newColor === color ? "2px solid" : "1px solid transparent"}
-                          borderColor={newColor === color ? "fg" : "transparent"}
-                          onClick={() => setNewColor(color)}
-                          aria-label={`Select color ${color}`}
-                        />
-                      ))}
-                    </HStack>
+                    <TagColorPicker value={newColor} onChange={setNewColor} size="md" />
                     <Button
                       type="submit"
                       size="sm"
@@ -302,22 +276,7 @@ const Tags = () => {
                               <MdClose />
                             </IconButton>
                           </HStack>
-                          <HStack gap={1.5} wrap="wrap">
-                            {TAG_COLORS.map((color) => (
-                              <chakra.button
-                                key={color}
-                                type="button"
-                                w="16px"
-                                h="16px"
-                                borderRadius="full"
-                                bg={color}
-                                border={editColor === color ? "2px solid" : "none"}
-                                borderColor="fg"
-                                onClick={() => setEditColor(color)}
-                                aria-label={`Edit color ${color}`}
-                              />
-                            ))}
-                          </HStack>
+                          <TagColorPicker value={editColor} onChange={setEditColor} size="sm" />
                         </VStack>
                       ) : confirmDeleteId === tag.id ? (
                         <Flex align="center" justify="space-between" gap={2}>
