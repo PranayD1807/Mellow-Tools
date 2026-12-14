@@ -1,5 +1,6 @@
 import bookmarkApi from "@/api/modules/bookmarks.api";
 import tagsApi from "@/api/modules/tags.api";
+import { fetchAllTags, matchesTagFilter, mergeTags } from "@/helper/tag.helper";
 import { useIterativeSearch } from "@/hooks/useIterativeSearch";
 import BookmarkDialog from "@/components/BookmarkDialog";
 import BookmarksGrid from "@/components/BookmarksGrid";
@@ -76,6 +77,7 @@ const Bookmarks = () => {
     filterFunction,
     pageSize: 40,
     enabled: isLoggedIn,
+    resetKey: tags,
   });
 
   useEffect(() => {
@@ -89,9 +91,9 @@ const Bookmarks = () => {
     }
 
     const controller = new AbortController();
-    tagsApi.getAll({ limit: 100 }, controller.signal).then((res) => {
-      if (res.data) {
-        setTags(res.data);
+    fetchAllTags(controller.signal).then((res) => {
+      if (!controller.signal.aborted && res.data) {
+        setTags((prev) => mergeTags(prev, res.data!));
       }
     });
 
@@ -105,7 +107,7 @@ const Bookmarks = () => {
       return null;
     }
     if (res.data) {
-      setTags((prev) => [...prev, res.data!]);
+      setTags((prev) => mergeTags([res.data!], prev));
       toast.success("Tag created!");
       return res.data;
     }
@@ -158,7 +160,14 @@ const Bookmarks = () => {
     }
   };
 
-  const handleCreateBookmark = async (values: Partial<CreateBookmarkData>) => {
+  const matchesActiveFilters = useCallback(
+    (item: Bookmark) =>
+      matchesTagFilter(item.tags, selectedTagIds) &&
+      (!searchTerm.trim() || filterFunction(item, searchTerm)),
+    [selectedTagIds, searchTerm, filterFunction]
+  );
+
+  const handleCreateBookmark = async (values: Partial<CreateBookmarkData>): Promise<boolean> => {
     try {
       const logoUrl = await fetchLogoUrl(values.url || "");
       const dataWithLogo = values;
@@ -170,17 +179,24 @@ const Bookmarks = () => {
       const res = await bookmarkApi.create(dataWithLogo);
       if (res.status === "error") {
         toast.error(res.err?.message || "Something went wrong");
-      } else if (res.data) {
-        setBookmarks((prevItems) => [res.data!, ...prevItems]);
-        toast.success("Bookmark added successfully!");
+        return false;
       }
+      if (res.data) {
+        if (matchesActiveFilters(res.data)) {
+          setBookmarks((prevItems) => [res.data!, ...prevItems]);
+        }
+        toast.success("Bookmark added successfully!");
+        return true;
+      }
+      return false;
     } catch (error) {
       console.error("Error adding bookmark:", error);
       toast.error("Something went wrong");
+      return false;
     }
   };
 
-  const handleUpdate = async (docId: string, values: Partial<CreateBookmarkData>) => {
+  const handleUpdate = async (docId: string, values: Partial<CreateBookmarkData>): Promise<boolean> => {
     try {
       const logoUrl = await fetchLogoUrl(values.url || "");
       const dataWithLogo = values;
@@ -192,15 +208,22 @@ const Bookmarks = () => {
       const res = await bookmarkApi.update(docId, dataWithLogo);
       if (res.status === "error") {
         toast.error(res.err?.message || "Something went wrong");
-      } else if (res.data) {
+        return false;
+      }
+      if (res.data) {
         toast.success("Bookmark updated successfully!");
         setBookmarks((prevItems) =>
-          prevItems.map((bookmark) => (bookmark.id === docId ? res.data || bookmark : bookmark))
+          prevItems
+            .map((bookmark) => (bookmark.id === docId ? res.data || bookmark : bookmark))
+            .filter(matchesActiveFilters)
         );
+        return true;
       }
+      return false;
     } catch (error) {
       console.error("Error updating bookmark:", error);
       toast.error("Something went wrong");
+      return false;
     }
   };
 

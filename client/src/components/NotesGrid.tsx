@@ -14,7 +14,7 @@ interface NotesGridProps {
   handleUpdateNote: (
     docId: string,
     values: { text: string; title: string; tags?: string[] }
-  ) => Promise<void>;
+  ) => Promise<boolean | void>;
 }
 
 const NotesGrid: React.FC<NotesGridProps> = ({

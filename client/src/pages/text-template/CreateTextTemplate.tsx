@@ -18,6 +18,7 @@ import { InputGroup } from "@/components/ui/input-group";
 import { MdOutlineDeleteOutline } from "react-icons/md";
 import textTemplateApi from "@/api/modules/textTemplates.api";
 import tagsApi from "@/api/modules/tags.api";
+import { fetchAllTags, mergeTags } from "@/helper/tag.helper";
 import TagPickerField from "@/components/TagPickerField";
 import { Tag } from "@/models/Tag";
 import { toast } from "react-toastify";
@@ -70,21 +71,29 @@ const CreateTextTemplate = () => {
   const [title, setTitle] = useState("");
   const [availableTags, setAvailableTags] = useState<Tag[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
+  const [creatingTag, setCreatingTag] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
     const controller = new AbortController();
-    tagsApi.getAll({ limit: 100 }, controller.signal).then((res) => {
-      if (res.data) setAvailableTags(res.data);
+    fetchAllTags(controller.signal).then((res) => {
+      if (!controller.signal.aborted && res.data) {
+        setAvailableTags((prev) => mergeTags(prev, res.data!));
+      }
     });
     return () => controller.abort();
   }, []);
 
   const handleCreateTag = async (name: string, color: string): Promise<Tag | null> => {
     const res = await tagsApi.create({ name, color });
+    if (res.status === "error") {
+      toast.error(res.err?.message || "Failed to create tag");
+      return null;
+    }
     if (res.data) {
-      setAvailableTags((prev) => [...prev, res.data!]);
+      setAvailableTags((prev) => mergeTags([res.data!], prev));
+      toast.success("Tag created!");
       return res.data;
     }
     return null;
@@ -120,7 +129,7 @@ const CreateTextTemplate = () => {
   };
 
   const submitTemplate = async () => {
-    if (!editorRef.current) return;
+    if (!editorRef.current || creatingTag) return;
     setIsSaving(true);
 
     const data = Object.assign(new CreateTextTemplateData(), {
@@ -216,6 +225,7 @@ const CreateTextTemplate = () => {
             selectedTagIds={selectedTagIds}
             onChange={setSelectedTagIds}
             onCreateTag={handleCreateTag}
+            onCreatingChange={setCreatingTag}
           />
           <Separator />
           {/* List of placeholders */}
@@ -278,6 +288,7 @@ const CreateTextTemplate = () => {
           <Button
             w="100%"
             loading={isSaving}
+            disabled={isSaving || creatingTag}
             loadingText="Saving..."
             onClick={submitTemplate}
           >

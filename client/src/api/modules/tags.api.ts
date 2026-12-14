@@ -34,7 +34,7 @@ const tagsApi = {
       );
 
       decryptedTags.sort((a, b) =>
-        a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+        (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" })
       );
 
       return {

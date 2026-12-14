@@ -38,7 +38,7 @@ interface NoteItemProps {
   handleUpdateNote: (
     docId: string,
     values: { text: string; title: string; tags?: string[] }
-  ) => Promise<void>;
+  ) => Promise<boolean | void>;
 }
 
 const renderLinks = (href: string, text: string, key: number) => (
@@ -198,19 +198,36 @@ const NoteItem: React.FC<NoteItemProps> = ({
               .filter((t): t is Tag => !!t)
               .map((tag) => {
                 const isSelected = selectedTagIds.includes(tag.id);
-                return (
+                return onTagClick ? (
                   <Badge
                     key={tag.id}
+                    asChild
                     size="xs"
                     px={1.5}
                     borderRadius="full"
-                    cursor={onTagClick ? "pointer" : "default"}
+                    cursor="pointer"
                     variant={isSelected ? "solid" : "subtle"}
                     style={{
                       backgroundColor: isSelected ? tag.color || "#3182ce" : undefined,
                       color: isSelected ? "#fff" : tag.color || "#3182ce",
                     }}
-                    onClick={() => onTagClick?.(tag.id)}
+                    onClick={() => onTagClick(tag.id)}
+                  >
+                    <button type="button" aria-pressed={isSelected}>
+                      {tag.name}
+                    </button>
+                  </Badge>
+                ) : (
+                  <Badge
+                    key={tag.id}
+                    size="xs"
+                    px={1.5}
+                    borderRadius="full"
+                    variant={isSelected ? "solid" : "subtle"}
+                    style={{
+                      backgroundColor: isSelected ? tag.color || "#3182ce" : undefined,
+                      color: isSelected ? "#fff" : tag.color || "#3182ce",
+                    }}
                   >
                     {tag.name}
                   </Badge>

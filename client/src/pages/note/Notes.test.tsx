@@ -3,7 +3,9 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Notes from "./Notes";
 import noteApi from "@/api/modules/note.api";
+import tagsApi from "@/api/modules/tags.api";
 import { TextNote } from "@/models/TextNote";
+import { Tag } from "@/models/Tag";
 import { defaultLoggedInUser, renderWithProviders } from "@/test/testUtils";
 
 vi.mock("react-toastify", () => ({
@@ -137,5 +139,62 @@ describe("Notes page", () => {
       expect(deleteSpy).toHaveBeenCalledWith("n-1");
       expect(screen.queryByText("Final Note")).not.toBeInTheDocument();
     });
+  });
+
+  it("keeps NoteDialog open when save fails, uses button tag chips with aria-pressed, and applies active tag filter on create", async () => {
+    const user = userEvent.setup();
+    const workTag = Object.assign(new Tag(), { id: "t-work", name: "Work", color: "#3182ce" });
+    const taggedNote = Object.assign(makeNote("n-1", "Work Note", "Tagged body"), {
+      tags: ["t-work"],
+    });
+    const untaggedNote = makeNote("n-2", "Untagged Note", "Plain body");
+
+    vi.spyOn(tagsApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [workTag],
+    });
+    vi.spyOn(noteApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [taggedNote],
+    });
+    const createSpy = vi
+      .spyOn(noteApi, "create")
+      .mockResolvedValueOnce({
+        status: "error",
+        err: { message: "Invalid tag", status: "error" },
+        data: null,
+      })
+      .mockResolvedValueOnce({
+        status: "success",
+        data: untaggedNote,
+      });
+
+    renderWithProviders(<Notes />, { preloadedUser: defaultLoggedInUser });
+    expect(await screen.findByText("Work Note")).toBeInTheDocument();
+
+    const tagChip = await screen.findByRole("button", { name: "Work" });
+    expect(tagChip).toHaveAttribute("aria-pressed", "false");
+    await user.click(tagChip);
+    expect(await screen.findByRole("button", { name: "Work" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    // Open Add Note dialog, submit failing save -> dialog stays open with draft
+    await user.click(screen.getByRole("button", { name: /add note/i }));
+    await user.type(screen.getByPlaceholderText("Note Title"), "Untagged Note");
+    await user.type(screen.getByPlaceholderText("Enter note text"), "Plain body");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
+    expect(screen.getByDisplayValue("Untagged Note")).toBeInTheDocument();
+
+    // Retry succeeds -> dialog closes, untagged note is excluded under Work filter
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(screen.queryByPlaceholderText("Note Title")).not.toBeInTheDocument();
+    });
+    expect(screen.queryByText("Untagged Note")).not.toBeInTheDocument();
   });
 });

@@ -74,7 +74,7 @@ describe("Tags page", () => {
 
     // Edit tag
     await user.click(screen.getByRole("button", { name: "Edit Work" }));
-    const editInput = screen.getByDisplayValue("Work");
+    const editInput = screen.getByRole("textbox", { name: "Tag name" });
     await user.clear(editInput);
     await user.type(editInput, "Office");
     await user.click(screen.getByRole("button", { name: "Save tag" }));
@@ -94,5 +94,27 @@ describe("Tags page", () => {
     await waitFor(() => {
       expect(screen.queryByText("Study")).not.toBeInTheDocument();
     });
+  });
+
+  it("shows an error and retry button when loading tags fails", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(tagsApi, "getAll")
+      .mockResolvedValueOnce({
+        status: "error",
+        err: { message: "Network failure", status: "error" },
+        data: null,
+      })
+      .mockResolvedValueOnce({
+        status: "success",
+        data: [makeTag("t-1", "Recovered")],
+      });
+
+    renderWithProviders(<Tags />, { preloadedUser: defaultLoggedInUser });
+
+    expect(await screen.findByText("Network failure")).toBeInTheDocument();
+    expect(screen.queryByText(/No tags yet/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Recovered")).toBeInTheDocument();
   });
 });

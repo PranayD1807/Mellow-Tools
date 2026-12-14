@@ -17,7 +17,7 @@ export function deleteOne(Model, preFilter = {}) {
     });
 }
 
-export function updateOne(Model, preFilter = {}, allowedFields = []) {
+export function updateOne(Model, preFilter = {}, allowedFields = [], options = {}) {
     return catchAsync(async (req, res, next) => {
         const updateData = {};
         const protectedFields = new Set(["_id", "id", "user", "createdAt", "updatedAt", "__v"]);
@@ -59,6 +59,11 @@ export function updateOne(Model, preFilter = {}, allowedFields = []) {
             return next(new AppError("No document found with that ID", 404));
         }
 
+        if (options.afterWrite) {
+            const postError = await options.afterWrite(doc, req);
+            if (postError) return next(postError);
+        }
+
         res.status(200).json({
             status: "success",
             data: doc,
@@ -66,9 +71,14 @@ export function updateOne(Model, preFilter = {}, allowedFields = []) {
     });
 }
 
-export function createOne(Model) {
-    return catchAsync(async (req, res, _next) => {
+export function createOne(Model, options = {}) {
+    return catchAsync(async (req, res, next) => {
         const doc = await Model.create(req.body);
+
+        if (options.afterWrite) {
+            const postError = await options.afterWrite(doc, req);
+            if (postError) return next(postError);
+        }
 
         res.status(201).json({
             status: "success",
@@ -96,7 +106,7 @@ export function getOne(Model, popOptions, preFilter = {}) {
 
 export function getAll(Model, preFilter = {}, searchableFields = []) {
     return catchAsync(async (req, res, _next) => {
-        const features = new APIFeatures(Model.find(preFilter), req.query)
+        const features = new APIFeatures(Model.find(preFilter), req.query, Object.keys(preFilter))
             .search(searchableFields)
             .filter()
             .sort()
@@ -123,7 +133,7 @@ export function getAll(Model, preFilter = {}, searchableFields = []) {
     });
 }
 
-export function bulkUpdate(Model, preFilter = {}) {
+export function bulkUpdate(Model, preFilter = {}, options = {}) {
     return catchAsync(async (req, res, next) => {
         const { updates } = req.body; // Array of { id: string, data: object }
 
@@ -141,11 +151,25 @@ export function bulkUpdate(Model, preFilter = {}) {
             }
         }
 
+        if (options.validateUpdates) {
+            const validationError = await options.validateUpdates(updates, req);
+            if (validationError) return next(validationError);
+        }
+
         const protectedFields = new Set(["_id", "id", "user", "createdAt", "updatedAt", "__v"]);
+        const allowedFields = Array.isArray(options.allowedFields) && options.allowedFields.length > 0
+            ? new Set(options.allowedFields)
+            : null;
+
         const bulkOps = updates.map((update) => {
             const sanitizedData = {};
             for (const [key, value] of Object.entries(update.data)) {
-                if (!protectedFields.has(key) && !key.startsWith("$") && !key.includes(".")) {
+                if (
+                    (!allowedFields || allowedFields.has(key)) &&
+                    !protectedFields.has(key) &&
+                    !key.startsWith("$") &&
+                    !key.includes(".")
+                ) {
                     sanitizedData[key] = value;
                 }
             }
@@ -158,6 +182,11 @@ export function bulkUpdate(Model, preFilter = {}) {
         });
 
         const result = await Model.bulkWrite(bulkOps);
+
+        if (options.afterBulkWrite) {
+            const postError = await options.afterBulkWrite(updates, req);
+            if (postError) return next(postError);
+        }
 
         res.status(200).json({
             status: "success",

@@ -29,7 +29,7 @@ interface BookmarksGridProps {
   handleUpdateBookmark: (
     docId: string,
     values: CreateBookmarkData
-  ) => Promise<void>;
+  ) => Promise<boolean | void>;
 }
 
 const BookmarksGrid: React.FC<BookmarksGridProps> = ({
@@ -108,29 +108,50 @@ const BookmarksGrid: React.FC<BookmarksGridProps> = ({
 
                 return (
                   <Flex wrap="nowrap" gap={1} justify="center" align="center" w="full" maxW={{ base: "110px", md: "135px" }} zIndex={1}>
-                    <Badge
-                      key={firstTag.id}
-                      size="xs"
-                      px={1.5}
-                      maxW={extraTags.length > 0 ? "85px" : "120px"}
-                      truncate
-                      borderRadius="full"
-                      cursor={onTagClick ? "pointer" : "default"}
-                      variant={isSelected ? "solid" : "subtle"}
-                      style={{
-                        backgroundColor: isSelected ? firstTag.color || "#3182ce" : undefined,
-                        color: isSelected ? "#fff" : firstTag.color || "#3182ce",
-                        borderColor: firstTag.color || "#3182ce",
-                      }}
-                      onClick={(e) => {
-                        if (!onTagClick) return;
-                        e.preventDefault();
-                        e.stopPropagation();
-                        onTagClick(firstTag.id);
-                      }}
-                    >
-                      {firstTag.name}
-                    </Badge>
+                    {onTagClick ? (
+                      <Badge
+                        key={firstTag.id}
+                        asChild
+                        size="xs"
+                        px={1.5}
+                        maxW={extraTags.length > 0 ? "85px" : "120px"}
+                        truncate
+                        borderRadius="full"
+                        cursor="pointer"
+                        variant={isSelected ? "solid" : "subtle"}
+                        style={{
+                          backgroundColor: isSelected ? firstTag.color || "#3182ce" : undefined,
+                          color: isSelected ? "#fff" : firstTag.color || "#3182ce",
+                          borderColor: firstTag.color || "#3182ce",
+                        }}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          onTagClick(firstTag.id);
+                        }}
+                      >
+                        <button type="button" aria-pressed={isSelected}>
+                          {firstTag.name}
+                        </button>
+                      </Badge>
+                    ) : (
+                      <Badge
+                        key={firstTag.id}
+                        size="xs"
+                        px={1.5}
+                        maxW={extraTags.length > 0 ? "85px" : "120px"}
+                        truncate
+                        borderRadius="full"
+                        variant={isSelected ? "solid" : "subtle"}
+                        style={{
+                          backgroundColor: isSelected ? firstTag.color || "#3182ce" : undefined,
+                          color: isSelected ? "#fff" : firstTag.color || "#3182ce",
+                          borderColor: firstTag.color || "#3182ce",
+                        }}
+                      >
+                        {firstTag.name}
+                      </Badge>
+                    )}
                     {extraTags.length > 0 && (
                       <Tooltip content={extraTags.map((t) => t.name).join(", ")}>
                         <Badge size="xs" px={1.5} borderRadius="full" variant="outline" flexShrink={0}>

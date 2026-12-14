@@ -33,7 +33,7 @@ const validateForm = (values: { title: string; text?: string }) => {
 
 interface NoteDialogProps {
   children?: ReactNode;
-  onSave: (values: { title: string; text: string; tags?: string[] }) => Promise<void>;
+  onSave: (values: { title: string; text: string; tags?: string[] }) => Promise<boolean | void>;
   initialValues?: Partial<{ title: string; text: string; tags?: string[] }>;
   title?: string;
   open?: boolean;
@@ -53,6 +53,7 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
   onCreateTag,
 }) => {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const [creatingTag, setCreatingTag] = useState(false);
 
   const open = controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
   const setOpen = (newOpen: boolean) => {
@@ -89,16 +90,19 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
               initialValues={formattedInitialValues}
               validate={validateForm}
               onSubmit={async (values, actions) => {
+                if (creatingTag) return;
                 const includeTags =
                   values.tags.length > 0 ||
                   (initialValues.tags && initialValues.tags.length > 0);
-                await onSave({
+                const result = await onSave({
                   title: values.title,
                   text: values.text,
                   ...(includeTags ? { tags: values.tags } : {}),
                 });
-                setOpen(false);
-                actions.resetForm();
+                if (result !== false) {
+                  setOpen(false);
+                  actions.resetForm();
+                }
               }}
             >
               {({
@@ -151,13 +155,14 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
                       selectedTagIds={values.tags}
                       onChange={(nextTags) => setFieldValue("tags", nextTags)}
                       onCreateTag={onCreateTag}
+                      onCreatingChange={setCreatingTag}
                     />
 
                     <DialogFooter justifyContent="flex-end" w="100%">
                       <DialogActionTrigger asChild>
                         <Button variant="outline">Cancel</Button>
                       </DialogActionTrigger>
-                      <Button type="submit" loading={isSubmitting}>
+                      <Button type="submit" loading={isSubmitting} disabled={isSubmitting || creatingTag}>
                         Save
                       </Button>
                     </DialogFooter>

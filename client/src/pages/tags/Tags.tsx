@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Badge,
   Box,
@@ -17,6 +17,7 @@ import { IoSearch } from "react-icons/io5";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import tagsApi from "@/api/modules/tags.api";
+import { fetchAllTags, mergeTags } from "@/helper/tag.helper";
 import { Tag } from "@/models/Tag";
 import { RootState } from "@/store/store";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ const Tags = () => {
   const isLoggedIn = useSelector((state: RootState) => state.user.isLoggedIn);
   const [tags, setTags] = useState<Tag[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showCreate, setShowCreate] = useState(false);
 
@@ -34,30 +36,55 @@ const Tags = () => {
   const [creating, setCreating] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [savingEditId, setSavingEditId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editColor, setEditColor] = useState("#3182ce");
 
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const deletedIdsRef = useRef<Set<string>>(new Set());
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const loadTags = useCallback(async () => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const res = await fetchAllTags(controller.signal);
+      if (controller.signal.aborted) return;
+
+      if (res.status === "error") {
+        setLoadError(res.err?.message || "Failed to load tags.");
+        return;
+      }
+
+      if (res.data) {
+        const filteredIncoming = res.data.filter(
+          (t) => !deletedIdsRef.current.has(t.id)
+        );
+        setTags((prev) => mergeTags(prev, filteredIncoming));
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     if (!isLoggedIn) {
+      abortControllerRef.current?.abort();
       setTags([]);
+      setLoadError(null);
+      deletedIdsRef.current.clear();
       return;
     }
 
-    const controller = new AbortController();
-    setLoading(true);
-    tagsApi
-      .getAll({ limit: 100 }, controller.signal)
-      .then((res) => {
-        if (res.data) {
-          setTags(res.data);
-        }
-      })
-      .finally(() => setLoading(false));
-
-    return () => controller.abort();
-  }, [isLoggedIn]);
+    loadTags();
+    return () => abortControllerRef.current?.abort();
+  }, [isLoggedIn, loadTags]);
 
   const filteredTags = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -100,19 +127,24 @@ const Tags = () => {
   const handleSaveEdit = async (id: string) => {
     const trimmed = editName.trim();
     if (!trimmed) return;
-    const res = await tagsApi.update(id, { name: trimmed, color: editColor });
-    if (res.status === "error") {
-      toast.error(res.err?.message || "Failed to update tag");
-    } else if (res.data) {
-      setTags((prev) =>
-        prev
-          .map((t) => (t.id === id ? res.data! : t))
-          .sort((a, b) =>
-            a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
-          )
-      );
-      setEditingId(null);
-      toast.success("Tag updated!");
+    setSavingEditId(id);
+    try {
+      const res = await tagsApi.update(id, { name: trimmed, color: editColor });
+      if (res.status === "error") {
+        toast.error(res.err?.message || "Failed to update tag");
+      } else if (res.data) {
+        setTags((prev) =>
+          prev
+            .map((t) => (t.id === id ? res.data! : t))
+            .sort((a, b) =>
+              a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+            )
+        );
+        setEditingId((curr) => (curr === id ? null : curr));
+        toast.success("Tag updated!");
+      }
+    } finally {
+      setSavingEditId((curr) => (curr === id ? null : curr));
     }
   };
 
@@ -122,6 +154,7 @@ const Tags = () => {
       toast.error(res.err?.message || "Failed to delete tag");
       return;
     }
+    deletedIdsRef.current.add(id);
     setTags((prev) => prev.filter((t) => t.id !== id));
     setConfirmDeleteId(null);
     toast.success("Tag deleted!");
@@ -224,6 +257,15 @@ const Tags = () => {
                 <Text fontSize="sm" color="fg.muted" textAlign="center" py={8}>
                   Loading tags...
                 </Text>
+              ) : loadError && tags.length === 0 ? (
+                <VStack gap={3} py={8}>
+                  <Text fontSize="sm" color="red.500" textAlign="center">
+                    {loadError}
+                  </Text>
+                  <Button size="sm" variant="outline" onClick={loadTags}>
+                    Retry
+                  </Button>
+                </VStack>
               ) : filteredTags.length === 0 ? (
                 <Text fontSize="sm" color="fg.muted" textAlign="center" py={8}>
                   {searchQuery
@@ -256,6 +298,7 @@ const Tags = () => {
                           <HStack gap={1}>
                             <Input
                               size="xs"
+                              aria-label="Tag name"
                               value={editName}
                               onChange={(e) => setEditName(e.target.value)}
                             />
@@ -263,6 +306,7 @@ const Tags = () => {
                               size="xs"
                               aria-label="Save tag"
                               colorPalette="green"
+                              loading={savingEditId === tag.id}
                               onClick={() => handleSaveEdit(tag.id)}
                             >
                               <MdCheck />

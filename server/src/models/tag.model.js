@@ -15,6 +15,11 @@ const tagSchema = new mongoose.Schema({
         type: String,
         default: "#3182ce",
     },
+    isDeleting: {
+        type: Boolean,
+        default: false,
+        select: false,
+    },
 }, {
     ...modelOptions,
 });

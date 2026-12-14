@@ -4,7 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import TextTemplates from "./TextTemplates";
 import textTemplateApi from "@/api/modules/textTemplates.api";
+import tagsApi from "@/api/modules/tags.api";
 import { TextTemplate } from "@/models/TextTemplate";
+import { Tag } from "@/models/Tag";
 import { defaultLoggedInUser, renderWithProviders } from "@/test/testUtils";
 
 vi.mock("react-toastify", () => ({
@@ -71,5 +73,38 @@ describe("TextTemplates page", () => {
 
     await user.click(screen.getByRole("button", { name: /add text template/i }));
     expect(await screen.findByText("Create Template Route")).toBeInTheDocument();
+  });
+
+  it("renders accessible button tag chips with aria-pressed in TextTemplatesGrid", async () => {
+    const user = userEvent.setup();
+    const workTag = Object.assign(new Tag(), { id: "t-work", name: "Work", color: "#3182ce" });
+    const taggedTemplate = Object.assign(makeTemplate("t1", "Work Email", "Hi"), {
+      tags: ["t-work"],
+    });
+
+    vi.spyOn(tagsApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [workTag],
+    });
+    vi.spyOn(textTemplateApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [taggedTemplate],
+    });
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/text-templates" element={<TextTemplates />} />
+      </Routes>,
+      { route: "/text-templates", preloadedUser: defaultLoggedInUser }
+    );
+
+    const tagChip = await screen.findByRole("button", { name: "Work" });
+    expect(tagChip).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(tagChip);
+    expect(await screen.findByRole("button", { name: "Work" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
   });
 });

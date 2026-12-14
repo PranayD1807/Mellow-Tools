@@ -1,5 +1,5 @@
 import textTemplateApi from "@/api/modules/textTemplates.api";
-import tagsApi from "@/api/modules/tags.api";
+import { fetchAllTags, mergeTags } from "@/helper/tag.helper";
 import { useIterativeSearch } from "@/hooks/useIterativeSearch";
 import SearchingLoader from "@/components/SearchingLoader";
 import NoItems from "@/components/NoItems";
@@ -74,6 +74,7 @@ const TextTemplates = () => {
     filterFunction,
     pageSize: 20,
     enabled: isLoggedIn,
+    resetKey: tags,
   });
 
   useEffect(() => {
@@ -87,8 +88,10 @@ const TextTemplates = () => {
     }
 
     const controller = new AbortController();
-    tagsApi.getAll({ limit: 100 }, controller.signal).then((res) => {
-      if (res.data) setTags(res.data);
+    fetchAllTags(controller.signal).then((res) => {
+      if (!controller.signal.aborted && res.data) {
+        setTags((prev) => mergeTags(prev, res.data!));
+      }
     });
     return () => controller.abort();
   }, [isLoggedIn, setTemplates]);

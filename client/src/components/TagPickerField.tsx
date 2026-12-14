@@ -10,6 +10,7 @@ interface TagPickerFieldProps {
   selectedTagIds: string[];
   onChange: (tagIds: string[]) => void;
   onCreateTag?: (name: string, color: string) => Promise<Tag | null>;
+  onCreatingChange?: (creating: boolean) => void;
 }
 
 const TagPickerField: React.FC<TagPickerFieldProps> = ({
@@ -17,12 +18,16 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
   selectedTagIds,
   onChange,
   onCreateTag,
+  onCreatingChange,
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [newColor, setNewColor] = useState("#3182ce");
   const [creatingTag, setCreatingTag] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const creatingRef = useRef(false);
+  const selectedTagIdsRef = useRef(selectedTagIds);
+  selectedTagIdsRef.current = selectedTagIds;
 
   const selectedTags = useMemo(
     () =>
@@ -57,17 +62,22 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
 
   const handleCreate = async () => {
     const trimmed = searchQuery.trim();
-    if (!trimmed || !onCreateTag) return;
+    if (creatingRef.current || !trimmed || !onCreateTag) return;
+    creatingRef.current = true;
     setCreatingTag(true);
+    onCreatingChange?.(true);
     try {
       const created = await onCreateTag(trimmed, newColor);
       if (created) {
-        onChange([...selectedTagIds, created.id]);
+        const latest = selectedTagIdsRef.current;
+        onChange(latest.includes(created.id) ? latest : [...latest, created.id]);
         setSearchQuery("");
         setNewColor("#3182ce");
       }
     } finally {
+      creatingRef.current = false;
       setCreatingTag(false);
+      onCreatingChange?.(false);
     }
   };
 

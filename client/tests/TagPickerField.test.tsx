@@ -56,4 +56,54 @@ describe("TagPickerField", () => {
       expect(onChange).toHaveBeenCalledWith(["t-1", "t-3"]);
     });
   });
+
+  it("guards against duplicate creation on repeated Enter and merges against latest selection", async () => {
+    const user = userEvent.setup();
+    const availableTags = [makeTag("t-1", "Work")];
+    const onChange = vi.fn();
+    let resolveCreate!: (tag: Tag | null) => void;
+    const onCreateTag = vi.fn().mockImplementation(
+      () =>
+        new Promise<Tag | null>((resolve) => {
+          resolveCreate = resolve;
+        })
+    );
+    const onCreatingChange = vi.fn();
+
+    const { rerender } = renderWithProviders(
+      <TagPickerField
+        availableTags={availableTags}
+        selectedTagIds={["t-1"]}
+        onChange={onChange}
+        onCreateTag={onCreateTag}
+        onCreatingChange={onCreatingChange}
+      />
+    );
+
+    const input = screen.getByPlaceholderText("Search or type new tag...");
+    await user.click(input);
+    await user.type(input, "Urgent");
+    await user.keyboard("{Enter}{Enter}");
+
+    expect(onCreateTag).toHaveBeenCalledTimes(1);
+    expect(onCreatingChange).toHaveBeenCalledWith(true);
+
+    // Simulate user removing t-1 while creation is in flight
+    rerender(
+      <TagPickerField
+        availableTags={availableTags}
+        selectedTagIds={[]}
+        onChange={onChange}
+        onCreateTag={onCreateTag}
+        onCreatingChange={onCreatingChange}
+      />
+    );
+
+    resolveCreate(makeTag("t-2", "Urgent"));
+
+    await waitFor(() => {
+      expect(onChange).toHaveBeenCalledWith(["t-2"]);
+      expect(onCreatingChange).toHaveBeenCalledWith(false);
+    });
+  });
 });

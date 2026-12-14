@@ -1,5 +1,6 @@
 import noteApi from "@/api/modules/note.api";
 import tagsApi from "@/api/modules/tags.api";
+import { fetchAllTags, matchesTagFilter, mergeTags } from "@/helper/tag.helper";
 import { useIterativeSearch } from "@/hooks/useIterativeSearch";
 import NoItems from "@/components/NoItems";
 import NoteDialog from "@/components/NoteDialog";
@@ -74,6 +75,7 @@ const Notes = () => {
     filterFunction,
     pageSize: 20,
     enabled: isLoggedIn,
+    resetKey: tags,
   });
 
   useEffect(() => {
@@ -87,8 +89,10 @@ const Notes = () => {
     }
 
     const controller = new AbortController();
-    tagsApi.getAll({ limit: 100 }, controller.signal).then((res) => {
-      if (res.data) setTags(res.data);
+    fetchAllTags(controller.signal).then((res) => {
+      if (!controller.signal.aborted && res.data) {
+        setTags((prev) => mergeTags(prev, res.data!));
+      }
     });
     return () => controller.abort();
   }, [isLoggedIn, setNotes]);
@@ -100,7 +104,7 @@ const Notes = () => {
       return null;
     }
     if (res.data) {
-      setTags((prev) => [...prev, res.data!]);
+      setTags((prev) => mergeTags([res.data!], prev));
       toast.success("Tag created!");
       return res.data;
     }
@@ -117,37 +121,58 @@ const Notes = () => {
     setSearchInput(e.target.value);
   };
 
+  const matchesActiveFilters = useCallback(
+    (note: TextNote) =>
+      matchesTagFilter(note.tags, selectedTagIds) &&
+      (!searchTerm.trim() || filterFunction(note, searchTerm)),
+    [selectedTagIds, searchTerm, filterFunction]
+  );
+
   const handleCreateNote = async (
     data: Partial<CreateTextNoteData>
-  ): Promise<void> => {
+  ): Promise<boolean> => {
     try {
       const res = await noteApi.create(data);
       if (res.status === "error") {
         toast.error(res.err?.message || "Something went wrong");
-      } else if (res.data) {
-        setNotes((prevItems) => [res.data!, ...prevItems]);
-        toast.success("Note added successfully!");
+        return false;
       }
+      if (res.data) {
+        if (matchesActiveFilters(res.data)) {
+          setNotes((prevItems) => [res.data!, ...prevItems]);
+        }
+        toast.success("Note added successfully!");
+        return true;
+      }
+      return false;
     } catch (error) {
       console.error("Error adding note:", error);
       toast.error("Something went wrong");
+      return false;
     }
   };
 
-  const handleUpdate = async (docId: string, values: Partial<CreateTextNoteData>) => {
+  const handleUpdate = async (docId: string, values: Partial<CreateTextNoteData>): Promise<boolean> => {
     try {
       const res = await noteApi.update(docId, values);
       if (res.status === "error") {
         toast.error(res.err?.message || "Something went wrong");
-      } else if (res.data) {
+        return false;
+      }
+      if (res.data) {
         toast.success("Note updated successfully!");
         setNotes((prevItems) =>
-          prevItems.map((note) => (note.id === docId ? res.data || note : note))
+          prevItems
+            .map((note) => (note.id === docId ? res.data || note : note))
+            .filter(matchesActiveFilters)
         );
+        return true;
       }
+      return false;
     } catch (error) {
       console.error("Error updating note:", error);
       toast.error("Something went wrong");
+      return false;
     }
   };
 

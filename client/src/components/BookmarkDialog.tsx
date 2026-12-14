@@ -34,7 +34,7 @@ const validateBookmarkForm = (values: { label: string; url: string }) => {
 
 interface BookmarkDialogProps {
   children?: ReactNode;
-  onSave: (values: CreateBookmarkData) => Promise<void>;
+  onSave: (values: CreateBookmarkData) => Promise<boolean | void>;
   initialValues?: Partial<CreateBookmarkData>;
   title?: string;
   open?: boolean;
@@ -54,6 +54,7 @@ const BookmarkDialog: React.FC<BookmarkDialogProps> = ({
   onCreateTag,
 }) => {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const [creatingTag, setCreatingTag] = useState(false);
 
   const open = controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
   const setOpen = (newOpen: boolean) => {
@@ -91,6 +92,7 @@ const BookmarkDialog: React.FC<BookmarkDialogProps> = ({
               initialValues={formattedInitialValues}
               validate={validateBookmarkForm}
               onSubmit={async (values, actions) => {
+                if (creatingTag) return;
                 const data = Object.assign(new CreateBookmarkData(), {
                   label: values.label,
                   note: values.note,
@@ -98,9 +100,11 @@ const BookmarkDialog: React.FC<BookmarkDialogProps> = ({
                   tags: values.tags,
                 });
 
-                await onSave(data);
-                setOpen(false);
-                actions.resetForm();
+                const result = await onSave(data);
+                if (result !== false) {
+                  setOpen(false);
+                  actions.resetForm();
+                }
               }}
             >
               {({
@@ -170,13 +174,14 @@ const BookmarkDialog: React.FC<BookmarkDialogProps> = ({
                       selectedTagIds={values.tags}
                       onChange={(nextTags) => setFieldValue("tags", nextTags)}
                       onCreateTag={onCreateTag}
+                      onCreatingChange={setCreatingTag}
                     />
 
                     <DialogFooter justifyContent="flex-end" w="100%">
                       <DialogActionTrigger asChild>
                         <Button variant="outline">Cancel</Button>
                       </DialogActionTrigger>
-                      <Button type="submit" loading={isSubmitting}>
+                      <Button type="submit" loading={isSubmitting} disabled={isSubmitting || creatingTag}>
                         Save
                       </Button>
                     </DialogFooter>

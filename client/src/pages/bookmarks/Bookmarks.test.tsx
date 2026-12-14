@@ -3,7 +3,9 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Bookmarks from "./Bookmarks";
 import bookmarkApi from "@/api/modules/bookmarks.api";
+import tagsApi from "@/api/modules/tags.api";
 import { Bookmark } from "@/models/Bookmark";
+import { Tag } from "@/models/Tag";
 import { defaultLoggedInUser, renderWithProviders } from "@/test/testUtils";
 
 vi.mock("react-toastify", () => ({
@@ -135,5 +137,57 @@ describe("Bookmarks page", () => {
       expect(deleteSpy).toHaveBeenCalledWith("b-2");
       expect(screen.queryByText("GitHub Docs")).not.toBeInTheDocument();
     });
+  });
+
+  it("keeps BookmarkDialog open when save fails and excludes created items that do not match active tag filter", async () => {
+    const user = userEvent.setup();
+    const workTag = Object.assign(new Tag(), { id: "t-work", name: "Work", color: "#3182ce" });
+    const taggedBookmark = Object.assign(makeBookmark("b-1", "Work Docs", "https://work.dev"), {
+      tags: ["t-work"],
+    });
+    const untaggedBookmark = makeBookmark("b-2", "Untagged", "https://untagged.dev");
+
+    vi.spyOn(tagsApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [workTag],
+    });
+    vi.spyOn(bookmarkApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [taggedBookmark],
+    });
+    const createSpy = vi
+      .spyOn(bookmarkApi, "create")
+      .mockResolvedValueOnce({
+        status: "error",
+        err: { message: "Invalid tag", status: "error" },
+        data: null,
+      })
+      .mockResolvedValueOnce({
+        status: "success",
+        data: untaggedBookmark,
+      });
+
+    renderWithProviders(<Bookmarks />, { preloadedUser: defaultLoggedInUser });
+    expect(await screen.findByText("Work Docs")).toBeInTheDocument();
+
+    // Activate Work tag filter via accessible button chip
+    await user.click(await screen.findByRole("button", { name: "Work" }));
+
+    // Open Add Bookmark dialog, submit failing save -> dialog stays open with draft
+    await user.click(screen.getByRole("button", { name: /add bookmark/i }));
+    await user.type(screen.getByPlaceholderText("Bookmark Label"), "Untagged");
+    await user.type(screen.getByPlaceholderText("https://example.com"), "https://untagged.dev");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
+    expect(screen.getByDisplayValue("Untagged")).toBeInTheDocument();
+
+    // Retry succeeds -> dialog closes, untagged item is NOT shown under Work filter
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(screen.queryByPlaceholderText("Bookmark Label")).not.toBeInTheDocument();
+    });
+    expect(screen.queryByText("Untagged")).not.toBeInTheDocument();
   });
 });

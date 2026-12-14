@@ -96,4 +96,39 @@ describe("useIterativeSearch", () => {
       expect(result.current.serverExhausted).toBe(true);
     });
   });
+
+  it("restarts an active search when resetKey changes", async () => {
+    let allowMatch = false;
+    const fetchFunction = vi.fn().mockResolvedValue({
+      status: "success",
+      data: [{ id: "1", name: "Tagged" }],
+    });
+
+    const { result, rerender } = renderHook(
+      ({ resetKey }) =>
+        useIterativeSearch<Item>({
+          fetchFunction,
+          searchQuery: "work",
+          filterFunction: () => allowMatch,
+          pageSize: 2,
+          resetKey,
+        }),
+      {
+        initialProps: { resetKey: 0 },
+      }
+    );
+
+    await waitFor(() => {
+      expect(result.current.serverExhausted).toBe(true);
+    });
+    expect(result.current.items).toEqual([]);
+
+    // Simulate tag lookup becoming available and updating resetKey
+    allowMatch = true;
+    rerender({ resetKey: 1 });
+
+    await waitFor(() => {
+      expect(result.current.items).toEqual([{ id: "1", name: "Tagged" }]);
+    });
+  });
 });

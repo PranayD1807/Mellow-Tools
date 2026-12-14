@@ -7,7 +7,10 @@ import CreateTextTemplate from "./CreateTextTemplate";
 import UpdateTextTemplate from "./UpdateTextTemplate";
 import UseTextTemplate from "./UseTextTemplate";
 import textTemplateApi from "@/api/modules/textTemplates.api";
+import tagsApi from "@/api/modules/tags.api";
 import { TextTemplate } from "@/models/TextTemplate";
+import { Tag } from "@/models/Tag";
+import { toast } from "react-toastify";
 import { defaultLoggedInUser, renderWithProviders } from "@/test/testUtils";
 
 vi.mock("react-toastify", () => ({
@@ -177,5 +180,68 @@ describe("Text template editor pages", () => {
 
     await user.click(screen.getByRole("button", { name: /export pdf/i }));
     expect(mockEditorState.print).toHaveBeenCalledTimes(1);
+  });
+
+  it("CreateTextTemplate shows error toast on tag creation failure, disables Save while creating, and preserves local tags over late initial GET", async () => {
+    const user = userEvent.setup();
+    let resolveInitialTags!: (res: { status: string; data: Tag[] }) => void;
+    vi.spyOn(tagsApi, "getAll").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveInitialTags = resolve;
+        }) as ReturnType<typeof tagsApi.getAll>
+    );
+
+    let resolveCreateTag!: (res: { status: string; data: Tag | null }) => void;
+    vi.spyOn(tagsApi, "create")
+      .mockResolvedValueOnce({
+        status: "error",
+        err: { message: "Tag create denied", status: "error" },
+        data: null,
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveCreateTag = resolve;
+          }) as ReturnType<typeof tagsApi.create>
+      );
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/text-templates/create" element={<CreateTextTemplate />} />
+      </Routes>,
+      { route: "/text-templates/create", preloadedUser: defaultLoggedInUser }
+    );
+
+    const tagInput = screen.getByPlaceholderText("Search or type new tag...");
+    await user.click(tagInput);
+    await user.type(tagInput, "BrokenTag");
+    await user.click(screen.getByRole("button", { name: '+ Create "BrokenTag"' }));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith("Tag create denied");
+    });
+
+    await user.clear(tagInput);
+    await user.type(tagInput, "FreshTag");
+    await user.click(screen.getByRole("button", { name: '+ Create "FreshTag"' }));
+
+    const saveButton = screen.getByRole("button", { name: "Save" });
+    expect(saveButton).toBeDisabled();
+
+    const freshTag = Object.assign(new Tag(), { id: "t-fresh", name: "FreshTag", color: "#3182ce" });
+    resolveCreateTag({ status: "success", data: freshTag });
+
+    await waitFor(() => {
+      expect(saveButton).not.toBeDisabled();
+    });
+
+    // Late initial GET returns stale/older snapshot for t-fresh plus another tag
+    const staleFresh = Object.assign(new Tag(), { id: "t-fresh", name: "OlderSnapshotName", color: "#3182ce" });
+    const oldTag = Object.assign(new Tag(), { id: "t-old", name: "OldTag", color: "#38a169" });
+    resolveInitialTags({ status: "success", data: [staleFresh, oldTag] });
+
+    expect(await screen.findByRole("button", { name: "FreshTag ×" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "OlderSnapshotName ×" })).not.toBeInTheDocument();
   });
 });

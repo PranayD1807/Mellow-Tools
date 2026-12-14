@@ -7,6 +7,8 @@ interface UseIterativeSearchProps<T extends { id: string }> {
     filterFunction: (item: T, query: string) => boolean;
     pageSize?: number;
     requestLimit?: number;
+    enabled?: boolean;
+    resetKey?: unknown;
 }
 
 export function useIterativeSearch<T extends { id: string }>({
@@ -16,7 +18,8 @@ export function useIterativeSearch<T extends { id: string }>({
     pageSize = 20,
     requestLimit = pageSize,
     enabled = true,
-}: UseIterativeSearchProps<T> & { enabled?: boolean }) {
+    resetKey,
+}: UseIterativeSearchProps<T>) {
     const [allMatches, setAllMatches] = useState<T[]>([]);
     const [currentPage, setCurrentPage] = useState(0);
     const [loading, setLoading] = useState<boolean>(false);
@@ -29,18 +32,17 @@ export function useIterativeSearch<T extends { id: string }>({
     const mountedRef = useRef(true);
     const abortControllerRef = useRef<AbortController | null>(null);
     const fetchIdRef = useRef(0);
+    const prevResetKeyRef = useRef(resetKey);
 
     useEffect(() => {
         mountedRef.current = true;
-        const controller = abortControllerRef.current;
         return () => {
             mountedRef.current = false;
-            controller?.abort();
+            abortControllerRef.current?.abort();
         };
     }, []);
 
-
-    useEffect(() => {
+    const resetSearchState = useCallback(() => {
         abortControllerRef.current?.abort();
         abortControllerRef.current = new AbortController();
         fetchIdRef.current += 1;
@@ -53,7 +55,19 @@ export function useIterativeSearch<T extends { id: string }>({
         setLoading(false);
         setIsSearching(false);
         setError(null);
-    }, [searchQuery, fetchFunction, enabled]);
+    }, []);
+
+    useEffect(() => {
+        resetSearchState();
+    }, [searchQuery, fetchFunction, enabled, resetSearchState]);
+
+    useEffect(() => {
+        if (prevResetKeyRef.current === resetKey) return;
+        prevResetKeyRef.current = resetKey;
+        if (searchQuery.trim()) {
+            resetSearchState();
+        }
+    }, [resetKey, searchQuery, resetSearchState]);
 
     const fetchMore = useCallback(async () => {
         if (!enabled || serverExhausted || loading || isSearching) return;
