@@ -56,6 +56,27 @@ router.patch("/bulk-update", bulkUpdateJobApplications);
  *   get:
  *     summary: Get job application statistics
  *     tags: [JobApplications]
+ *     parameters:
+ *       - in: query
+ *         name: startDate
+ *         schema:
+ *           type: string
+ *         description: Inclusive appliedOn lower bound (ISO date or timezone-qualified timestamp)
+ *       - in: query
+ *         name: endDate
+ *         schema:
+ *           type: string
+ *         description: Inclusive appliedOn upper bound (ISO date or timezone-qualified timestamp)
+ *       - in: query
+ *         name: appliedOn[gte]
+ *         schema:
+ *           type: string
+ *         description: Alternative inclusive appliedOn lower bound
+ *       - in: query
+ *         name: appliedOn[lte]
+ *         schema:
+ *           type: string
+ *         description: Alternative inclusive appliedOn upper bound
  *     responses:
  *       200:
  *         description: Stats retrieved
@@ -113,6 +134,26 @@ router.get("/stats", getJobApplicationStats);
  *         schema:
  *           type: integer
  *         description: Items per page
+ *       - in: query
+ *         name: startDate
+ *         schema:
+ *           type: string
+ *         description: Inclusive appliedOn lower bound (ISO date or timezone-qualified timestamp)
+ *       - in: query
+ *         name: endDate
+ *         schema:
+ *           type: string
+ *         description: Inclusive appliedOn upper bound (ISO date or timezone-qualified timestamp)
+ *       - in: query
+ *         name: appliedOn[gte]
+ *         schema:
+ *           type: string
+ *         description: Alternative inclusive appliedOn lower bound
+ *       - in: query
+ *         name: appliedOn[lte]
+ *         schema:
+ *           type: string
+ *         description: Alternative inclusive appliedOn upper bound
  *     responses:
  *       200:
  *         description: List of job applications

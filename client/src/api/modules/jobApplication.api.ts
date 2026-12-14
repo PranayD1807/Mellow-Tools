@@ -13,10 +13,39 @@ const jobApplicationEndpoints = {
     bulkUpdate: "job-applications/bulk-update",
 };
 
+interface JobApplicationDateRange {
+    startDate?: string;
+    endDate?: string;
+}
+
+const toIsoDateBound = (value: string, endOfDay: boolean): string => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+
+    const [year, month, day] = value.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+        return value;
+    }
+
+    if (endOfDay) date.setHours(23, 59, 59, 999);
+    else date.setHours(0, 0, 0, 0);
+    return date.toISOString();
+};
+
+const appendDateRange = (queryParams: URLSearchParams, range: JobApplicationDateRange = {}) => {
+    if (range.startDate) queryParams.append("startDate", toIsoDateBound(range.startDate, false));
+    if (range.endDate) queryParams.append("endDate", toIsoDateBound(range.endDate, true));
+};
+
 const jobApplicationApi = {
-    getStats: async (): Promise<ApiResponse<{ total: number; Applied: number; Interviewing: number; Offer: number; Rejected: number }>> => {
+    getStats: async (dateRange: JobApplicationDateRange = {}): Promise<ApiResponse<{ total: number; Applied: number; Interviewing: number; Offer: number; Rejected: number }>> => {
         try {
-            const response = await privateClient.get<ApiResponse<{ total: number; Applied: number; Interviewing: number; Offer: number; Rejected: number }>>(jobApplicationEndpoints.getStats);
+            const queryParams = new URLSearchParams();
+            appendDateRange(queryParams, dateRange);
+            const endpoint = queryParams.size
+                ? `${jobApplicationEndpoints.getStats}?${queryParams.toString()}`
+                : jobApplicationEndpoints.getStats;
+            const response = await privateClient.get<ApiResponse<{ total: number; Applied: number; Interviewing: number; Offer: number; Rejected: number }>>(endpoint);
             return {
                 status: response.data.status,
                 data: response.data.data || { total: 0, Applied: 0, Interviewing: 0, Offer: 0, Rejected: 0 },
@@ -25,17 +54,18 @@ const jobApplicationApi = {
             return handleApiError(err);
         }
     },
-    getAll: async (params: { search?: string; status?: string; sort?: string; page?: number; limit?: number } = {}, signal?: AbortSignal): Promise<ApiResponse<JobApplication[]>> => {
+    getAll: async (params: { search?: string; status?: string; sort?: string; page?: number; limit?: number } & JobApplicationDateRange = {}, signal?: AbortSignal): Promise<ApiResponse<JobApplication[]>> => {
         try {
             // Note: Server-side search/sort on encrypted fields (company, role, etc.) is not possible.
-            // We pass status and dates through, but search is handled client-side via Iterative Search.
+            // Search is handled client-side via Iterative Search.
             const queryParams = new URLSearchParams();
             queryParams.append("fields", "-user");
 
             // Status is unencrypted, so we can filter by it on server
             if (params.status && params.status !== "all") queryParams.append("status", params.status);
+            appendDateRange(queryParams, params);
 
-            // Dates are unencrypted, so we can sort by them on server
+            // appliedOn is unencrypted, so server-side date sorting is supported
             if (params.sort) queryParams.append("sort", params.sort);
 
             if (params.page) queryParams.append("page", params.page.toString());

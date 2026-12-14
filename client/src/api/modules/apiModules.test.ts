@@ -162,6 +162,36 @@ describe("API modules", () => {
     expect(await Encryption.decryptData(sentJob.role, aesKey, true, true)).toBe("Engineer");
   });
 
+  it("jobApplicationApi converts local date bounds to ISO query parameters for lists and stats", async () => {
+    const getSpy = vi.spyOn(privateClient, "get").mockResolvedValue({
+      data: { status: "success", data: [] },
+    });
+    const startDate = "2026-05-01";
+    const endDate = "2026-05-31";
+    const expectedStart = new Date(2026, 4, 1, 0, 0, 0, 0).toISOString();
+    const expectedEnd = new Date(2026, 4, 31, 23, 59, 59, 999).toISOString();
+
+    await jobApplicationApi.getAll({
+      startDate,
+      endDate,
+      status: "Applied",
+      sort: "-appliedOn",
+      page: 2,
+      limit: 20,
+    });
+    await jobApplicationApi.getStats({ startDate, endDate });
+
+    const listParams = new URLSearchParams(getSpy.mock.calls[0][0].split("?")[1]);
+    const statsParams = new URLSearchParams(getSpy.mock.calls[1][0].split("?")[1]);
+    expect(listParams.get("startDate")).toBe(expectedStart);
+    expect(listParams.get("endDate")).toBe(expectedEnd);
+    expect(listParams.get("status")).toBe("Applied");
+    expect(listParams.get("sort")).toBe("-appliedOn");
+    expect(listParams.get("page")).toBe("2");
+    expect(statsParams.get("startDate")).toBe(expectedStart);
+    expect(statsParams.get("endDate")).toBe(expectedEnd);
+  });
+
   it("userApi, adminApi, and feedbackApi call expected endpoints and handle errors", async () => {
     vi.spyOn(publicClient, "post").mockResolvedValueOnce({
       data: { status: "success", message: "Signed in", token: "tok" },
