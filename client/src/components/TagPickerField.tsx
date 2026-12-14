@@ -117,38 +117,24 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
         )}
 
         {/* Search / Create input */}
-        <HStack gap={2}>
-          <Input
-            size="sm"
-            placeholder={onCreateTag ? "Search or type new tag..." : "Search tags..."}
-            value={searchQuery}
-            onFocus={() => setDropdownOpen(true)}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setDropdownOpen(true);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                setDropdownOpen(false);
-              } else if (e.key === "Enter" && canCreateNew) {
-                e.preventDefault();
-                handleCreate();
-              }
-            }}
-          />
-          {canCreateNew && (
-            <Button
-              type="button"
-              size="sm"
-              colorPalette="blue"
-              loading={creatingTag}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={handleCreate}
-            >
-              + Create
-            </Button>
-          )}
-        </HStack>
+        <Input
+          size="sm"
+          placeholder={onCreateTag ? "Search or type new tag..." : "Search tags..."}
+          value={searchQuery}
+          onFocus={() => setDropdownOpen(true)}
+          onChange={(e) => {
+            setSearchQuery(e.target.value);
+            setDropdownOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setDropdownOpen(false);
+            } else if (e.key === "Enter" && canCreateNew) {
+              e.preventDefault();
+              handleCreate();
+            }
+          }}
+        />
 
         {/* Scrollable dropdown (shown while searching/focused) */}
         {dropdownOpen && (
