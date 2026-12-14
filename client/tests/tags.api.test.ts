@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import tagsApi from "./tags.api";
-import privateClient from "@/api/client/private.client";
-import { Tag, CreateTagData } from "@/models/Tag";
+import tagsApi from "../src/api/modules/tags.api";
+import privateClient from "../src/api/client/private.client";
+import { Tag, CreateTagData } from "../src/models/Tag";
 
 describe("tagsApi", () => {
   beforeEach(() => {

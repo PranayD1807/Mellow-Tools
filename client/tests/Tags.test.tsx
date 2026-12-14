@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Tags from "./Tags";
-import tagsApi from "@/api/modules/tags.api";
-import { Tag } from "@/models/Tag";
-import { defaultLoggedInUser, renderWithProviders } from "@/test/testUtils";
+import Tags from "../src/pages/tags/Tags";
+import tagsApi from "../src/api/modules/tags.api";
+import { Tag } from "../src/models/Tag";
+import { defaultLoggedInUser, renderWithProviders } from "../src/test/testUtils";
 
 vi.mock("react-toastify", () => ({
   toast: {

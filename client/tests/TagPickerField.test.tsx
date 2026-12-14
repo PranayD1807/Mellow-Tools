@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import TagPickerField from "./TagPickerField";
-import { Tag } from "@/models/Tag";
-import { renderWithProviders } from "@/test/testUtils";
+import TagPickerField from "../src/components/TagPickerField";
+import { Tag } from "../src/models/Tag";
+import { renderWithProviders } from "../src/test/testUtils";
 
 function makeTag(id: string, name: string, color = "#3182ce"): Tag {
   const tag = new Tag();
