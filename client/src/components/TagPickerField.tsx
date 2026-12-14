@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Badge, Box, Flex, HStack, Input, Text, VStack } from "@chakra-ui/react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -19,6 +19,8 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [creatingTag, setCreatingTag] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   const selectedTags = useMemo(
     () =>
@@ -66,7 +68,18 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
 
   return (
     <Field label="Tags (Optional)">
-      <VStack align="stretch" gap={2} w="100%">
+      <VStack
+        ref={containerRef}
+        align="stretch"
+        gap={2}
+        w="100%"
+        position="relative"
+        onBlur={(e) => {
+          if (!containerRef.current?.contains(e.relatedTarget as Node)) {
+            setDropdownOpen(false);
+          }
+        }}
+      >
         {/* Selected tags */}
         {selectedTags.length > 0 && (
           <Flex wrap="wrap" gap={1.5}>
@@ -91,12 +104,18 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
         {/* Search / Create input */}
         <HStack gap={2}>
           <Input
-            size="xs"
-            placeholder={onCreateTag ? "Search or create tag..." : "Search tags..."}
+            size="sm"
+            placeholder={onCreateTag ? "Add or search tags..." : "Search tags..."}
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onFocus={() => setDropdownOpen(true)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setDropdownOpen(true);
+            }}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !exactMatchExists && onCreateTag) {
+              if (e.key === "Escape") {
+                setDropdownOpen(false);
+              } else if (e.key === "Enter" && !exactMatchExists && onCreateTag) {
                 e.preventDefault();
                 handleCreate();
               }
@@ -105,7 +124,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
           {onCreateTag && searchQuery.trim() && !exactMatchExists && (
             <Button
               type="button"
-              size="xs"
+              size="sm"
               variant="outline"
               loading={creatingTag}
               onClick={handleCreate}
@@ -115,45 +134,50 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
           )}
         </HStack>
 
-        {/* Scrollable available tags */}
-        <Box
-          maxH="110px"
-          overflowY="auto"
-          borderWidth="1px"
-          borderRadius="md"
-          p={2}
-        >
-          {filteredTags.length > 0 ? (
-            <Flex wrap="wrap" gap={1.5}>
-              {filteredTags.map((tag) => (
-                <Badge
-                  key={tag.id}
-                  asChild
-                  px={2}
-                  py={0.5}
-                  borderRadius="full"
-                  cursor="pointer"
-                  variant="outline"
-                  style={{
-                    borderColor: tag.color || "#3182ce",
-                    color: tag.color || "#3182ce",
-                  }}
-                  onClick={() => handleToggle(tag.id)}
-                >
-                  <button type="button">+ {tag.name}</button>
-                </Badge>
-              ))}
-            </Flex>
-          ) : (
-            <Text fontSize="xs" color="fg.muted" textAlign="center">
-              {availableTags.length === 0
-                ? "No tags yet."
-                : searchQuery.trim()
-                  ? "No matching tags."
-                  : "All tags selected."}
-            </Text>
-          )}
-        </Box>
+        {/* Scrollable dropdown (shown only while searching/focused) */}
+        {dropdownOpen && (
+          <Box
+            maxH="140px"
+            overflowY="auto"
+            borderWidth="1px"
+            borderRadius="md"
+            p={2}
+            bg="bg.panel"
+            shadow="sm"
+          >
+            {filteredTags.length > 0 ? (
+              <Flex wrap="wrap" gap={1.5}>
+                {filteredTags.map((tag) => (
+                  <Badge
+                    key={tag.id}
+                    asChild
+                    px={2.5}
+                    py={1}
+                    borderRadius="full"
+                    cursor="pointer"
+                    variant="outline"
+                    style={{
+                      borderColor: tag.color || "#3182ce",
+                      color: tag.color || "#3182ce",
+                    }}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => handleToggle(tag.id)}
+                  >
+                    <button type="button">+ {tag.name}</button>
+                  </Badge>
+                ))}
+              </Flex>
+            ) : (
+              <Text fontSize="xs" color="fg.muted" textAlign="center" py={1}>
+                {availableTags.length === 0
+                  ? "No tags yet. Type a name to create one."
+                  : searchQuery.trim()
+                    ? "No matching tags."
+                    : "All tags selected."}
+              </Text>
+            )}
+          </Box>
+        )}
       </VStack>
     </Field>
   );
