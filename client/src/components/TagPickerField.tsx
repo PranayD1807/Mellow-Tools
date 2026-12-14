@@ -3,7 +3,7 @@ import { Badge, Flex, Input, Text, VStack } from "@chakra-ui/react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Tag } from "@/models/Tag";
-import TagColorPicker, { TAG_COLORS } from "@/components/TagColorPicker";
+import TagColorPicker from "@/components/TagColorPicker";
 
 interface TagPickerFieldProps {
   availableTags: Tag[];
@@ -19,7 +19,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
   onCreateTag,
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [newColor, setNewColor] = useState(TAG_COLORS[0]);
+  const [newColor, setNewColor] = useState("#3182ce");
   const [creatingTag, setCreatingTag] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -64,7 +64,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
       if (created) {
         onChange([...selectedTagIds, created.id]);
         setSearchQuery("");
-        setNewColor(TAG_COLORS[0]);
+        setNewColor("#3182ce");
       }
     } finally {
       setCreatingTag(false);

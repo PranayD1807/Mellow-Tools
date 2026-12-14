@@ -1,7 +1,8 @@
 import React from "react";
-import { chakra, HStack, Text } from "@chakra-ui/react";
+import { Box, chakra, HStack } from "@chakra-ui/react";
+import { MdColorize } from "react-icons/md";
 
-export const TAG_COLORS = [
+const TAG_COLORS = [
   "#3182ce",
   "#2b6cb0",
   "#38a169",
@@ -27,7 +28,7 @@ const TagColorPicker: React.FC<TagColorPickerProps> = ({
   onChange,
   size = "sm",
 }) => {
-  const dim = size === "md" ? "20px" : "16px";
+  const dim = size === "md" ? "22px" : "18px";
   const isCustom = !TAG_COLORS.includes(value);
 
   return (
@@ -42,37 +43,52 @@ const TagColorPicker: React.FC<TagColorPickerProps> = ({
           bg={color}
           border={value === color ? "2px solid" : "1px solid transparent"}
           borderColor={value === color ? "fg" : "transparent"}
+          boxShadow={value === color ? "0 0 0 1px white inset" : "none"}
+          transition="transform 0.1s ease"
+          _hover={{ transform: "scale(1.12)" }}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onChange(color)}
           aria-label={`Select color ${color}`}
         />
       ))}
 
-      <chakra.label
+      <Box
+        as="label"
+        position="relative"
         display="inline-flex"
         alignItems="center"
-        gap={1}
+        justifyContent="center"
+        w={dim}
+        h={dim}
+        borderRadius="full"
         cursor="pointer"
+        border={isCustom ? "2px solid" : "1px solid"}
+        borderColor={isCustom ? "fg" : "border"}
+        style={{
+          background: isCustom
+            ? value
+            : "conic-gradient(#e53e3e, #dd6b20, #d69e2e, #38a169, #3182ce, #805ad5, #d53f8c, #e53e3e)",
+        }}
+        color="#fff"
         title="Custom color"
+        transition="transform 0.1s ease"
+        _hover={{ transform: "scale(1.12)" }}
         onMouseDown={(e) => e.preventDefault()}
       >
+        <MdColorize size={size === "md" ? 12 : 10} style={{ filter: "drop-shadow(0 1px 1px rgba(0,0,0,0.6))" }} />
         <chakra.input
           type="color"
           value={value || TAG_COLORS[0]}
           onChange={(e) => onChange(e.target.value)}
-          w={dim}
-          h={dim}
-          p={0}
-          border="none"
-          borderRadius="full"
+          position="absolute"
+          inset={0}
+          w="100%"
+          h="100%"
+          opacity={0}
           cursor="pointer"
-          bg="transparent"
           aria-label="Custom tag color"
         />
-        <Text fontSize="xs" color={isCustom ? "fg" : "fg.muted"} fontWeight={isCustom ? "semibold" : "normal"}>
-          Custom
-        </Text>
-      </chakra.label>
+      </Box>
     </HStack>
   );
 };

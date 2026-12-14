@@ -11,7 +11,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import TagColorPicker, { TAG_COLORS } from "@/components/TagColorPicker";
+import TagColorPicker from "@/components/TagColorPicker";
 import { MdAdd, MdCheck, MdClose, MdDelete, MdEdit, MdLabel } from "react-icons/md";
 import { IoSearch } from "react-icons/io5";
 import { useSelector } from "react-redux";
@@ -30,12 +30,12 @@ const Tags = () => {
   const [showCreate, setShowCreate] = useState(false);
 
   const [newName, setNewName] = useState("");
-  const [newColor, setNewColor] = useState(TAG_COLORS[0]);
+  const [newColor, setNewColor] = useState("#3182ce");
   const [creating, setCreating] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
-  const [editColor, setEditColor] = useState(TAG_COLORS[0]);
+  const [editColor, setEditColor] = useState("#3182ce");
 
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
@@ -81,7 +81,7 @@ const Tags = () => {
           )
         );
         setNewName("");
-        setNewColor(TAG_COLORS[0]);
+        setNewColor("#3182ce");
         setShowCreate(false);
         toast.success("Tag created!");
       }
@@ -93,7 +93,7 @@ const Tags = () => {
   const startEdit = (tag: Tag) => {
     setEditingId(tag.id);
     setEditName(tag.name);
-    setEditColor(tag.color || TAG_COLORS[0]);
+    setEditColor(tag.color || "#3182ce");
     setConfirmDeleteId(null);
   };
 
