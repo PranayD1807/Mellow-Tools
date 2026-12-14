@@ -1,8 +1,19 @@
 import React, { useMemo, useRef, useState } from "react";
-import { Badge, Box, Flex, HStack, Input, Text, VStack } from "@chakra-ui/react";
+import { Badge, chakra, Flex, HStack, Input, Text, VStack } from "@chakra-ui/react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Tag } from "@/models/Tag";
+
+const TAG_COLORS = [
+  "#3182ce",
+  "#38a169",
+  "#805ad5",
+  "#d69e2e",
+  "#e53e3e",
+  "#dd6b20",
+  "#319795",
+  "#d53f8c",
+];
 
 interface TagPickerFieldProps {
   availableTags: Tag[];
@@ -18,6 +29,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
   onCreateTag,
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [newColor, setNewColor] = useState(TAG_COLORS[0]);
   const [creatingTag, setCreatingTag] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -42,6 +54,8 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
     return q ? availableTags.some((t) => t.name.toLowerCase() === q) : true;
   }, [availableTags, searchQuery]);
 
+  const canCreateNew = Boolean(onCreateTag && searchQuery.trim() && !exactMatchExists);
+
   const handleToggle = (tagId: string) => {
     const isSelected = selectedTagIds.includes(tagId);
     onChange(
@@ -56,10 +70,11 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
     if (!trimmed || !onCreateTag) return;
     setCreatingTag(true);
     try {
-      const created = await onCreateTag(trimmed, "#3182ce");
+      const created = await onCreateTag(trimmed, newColor);
       if (created) {
         onChange([...selectedTagIds, created.id]);
         setSearchQuery("");
+        setNewColor(TAG_COLORS[0]);
       }
     } finally {
       setCreatingTag(false);
@@ -105,7 +120,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
         <HStack gap={2}>
           <Input
             size="sm"
-            placeholder={onCreateTag ? "Add or search tags..." : "Search tags..."}
+            placeholder={onCreateTag ? "Search or type new tag..." : "Search tags..."}
             value={searchQuery}
             onFocus={() => setDropdownOpen(true)}
             onChange={(e) => {
@@ -115,18 +130,19 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 setDropdownOpen(false);
-              } else if (e.key === "Enter" && !exactMatchExists && onCreateTag) {
+              } else if (e.key === "Enter" && canCreateNew) {
                 e.preventDefault();
                 handleCreate();
               }
             }}
           />
-          {onCreateTag && searchQuery.trim() && !exactMatchExists && (
+          {canCreateNew && (
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              colorPalette="blue"
               loading={creatingTag}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={handleCreate}
             >
               + Create
@@ -134,10 +150,12 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
           )}
         </HStack>
 
-        {/* Scrollable dropdown (shown only while searching/focused) */}
+        {/* Scrollable dropdown (shown while searching/focused) */}
         {dropdownOpen && (
-          <Box
-            maxH="140px"
+          <VStack
+            align="stretch"
+            gap={2}
+            maxH="180px"
             overflowY="auto"
             borderWidth="1px"
             borderRadius="md"
@@ -168,15 +186,56 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
                 ))}
               </Flex>
             ) : (
-              <Text fontSize="xs" color="fg.muted" textAlign="center" py={1}>
-                {availableTags.length === 0
-                  ? "No tags yet. Type a name to create one."
-                  : searchQuery.trim()
-                    ? "No matching tags."
-                    : "All tags selected."}
-              </Text>
+              !canCreateNew && (
+                <Text fontSize="xs" color="fg.muted" textAlign="center" py={1}>
+                  {availableTags.length === 0
+                    ? "Type a tag name above to create one."
+                    : searchQuery.trim()
+                      ? "No matching tags."
+                      : "All tags selected."}
+                </Text>
+              )
             )}
-          </Box>
+
+            {canCreateNew && (
+              <Flex
+                align="center"
+                justify="space-between"
+                gap={2}
+                pt={filteredTags.length > 0 ? 2 : 0}
+                borderTopWidth={filteredTags.length > 0 ? "1px" : "0"}
+                wrap="wrap"
+              >
+                <HStack gap={1.5}>
+                  {TAG_COLORS.map((color) => (
+                    <chakra.button
+                      key={color}
+                      type="button"
+                      w="16px"
+                      h="16px"
+                      borderRadius="full"
+                      bg={color}
+                      border={newColor === color ? "2px solid" : "none"}
+                      borderColor="fg"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setNewColor(color)}
+                      aria-label={`Select tag color ${color}`}
+                    />
+                  ))}
+                </HStack>
+                <Button
+                  type="button"
+                  size="xs"
+                  colorPalette="blue"
+                  loading={creatingTag}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={handleCreate}
+                >
+                  + Create "{searchQuery.trim()}"
+                </Button>
+              </Flex>
+            )}
+          </VStack>
         )}
       </VStack>
     </Field>
