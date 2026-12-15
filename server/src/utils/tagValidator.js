@@ -4,6 +4,8 @@ import AppError from "./appError.js";
 import catchAsync from "./catchAsync.js";
 import { createOne, updateOne, bulkUpdate } from "../controllers/handlerFactory.js";
 
+const canonicalTagId = (id) => new mongoose.Types.ObjectId(id).toHexString();
+
 /**
  * Extract unique string tag IDs and validate array/ObjectId shape.
  * Returns { uniqueTagIds, error }.
@@ -13,11 +15,11 @@ const parseTagIds = (tags) => {
     if (!Array.isArray(tags)) {
         return { uniqueTagIds: [], error: new AppError("Tags must be an array of tag IDs", 400) };
     }
-    const uniqueTagIds = [...new Set(tags.map(String))];
-    if (uniqueTagIds.some((id) => !mongoose.Types.ObjectId.isValid(id))) {
+    const ids = tags.map(String);
+    if (ids.some((id) => !mongoose.Types.ObjectId.isValid(id))) {
         return { uniqueTagIds: [], error: new AppError("Invalid tag ID", 400) };
     }
-    return { uniqueTagIds, error: null };
+    return { uniqueTagIds: [...new Set(ids.map(canonicalTagId))], error: null };
 };
 
 /**
@@ -74,7 +76,7 @@ export const validateBulkUserTags = async (updates, userId) => {
  */
 export const findUnavailableTagIds = async (tagIds, userId) => {
     if (!tagIds || tagIds.length === 0) return [];
-    const uniqueTagIds = [...new Set(tagIds.map(String))];
+    const uniqueTagIds = [...new Set(tagIds.map((id) => canonicalTagId(String(id))))];
     const activeTags = await tagModel
         .find({
             _id: { $in: uniqueTagIds },
@@ -84,7 +86,7 @@ export const findUnavailableTagIds = async (tagIds, userId) => {
         .select("_id")
         .lean();
 
-    const activeSet = new Set(activeTags.map((t) => String(t._id)));
+    const activeSet = new Set(activeTags.map((t) => canonicalTagId(String(t._id))));
     return uniqueTagIds.filter((id) => !activeSet.has(id));
 };
 
@@ -94,24 +96,25 @@ export const findUnavailableTagIds = async (tagIds, userId) => {
  */
 export const ensureAssignedTagsStillActive = async ({
     Model,
-    docId,
+    doc,
     userId,
     assignedTags,
-    isCreate = false,
 }) => {
-    if (!Array.isArray(assignedTags) || assignedTags.length === 0) return null;
+    if (!Array.isArray(assignedTags) || assignedTags.length === 0) return doc;
     const staleTagIds = await findUnavailableTagIds(assignedTags, userId);
-    if (staleTagIds.length === 0) return null;
+    if (staleTagIds.length === 0) return doc;
 
-    if (isCreate) {
-        await Model.deleteOne({ _id: docId, user: userId });
-    } else {
-        await Model.updateOne(
-            { _id: docId, user: userId },
-            { $pull: { tags: { $in: staleTagIds } } }
-        );
-    }
-    return new AppError("One or more tags do not exist or do not belong to you", 400);
+    const reconciled = await Model.findOneAndUpdate(
+        { _id: doc._id, user: userId },
+        { $pull: { tags: { $in: staleTagIds } } },
+        { new: true }
+    );
+    if (reconciled) return reconciled;
+
+    // The content itself was concurrently removed. Return the sanitized write snapshot.
+    const stale = new Set(staleTagIds);
+    doc.tags = doc.tags.filter((id) => !stale.has(String(id)));
+    return doc;
 };
 
 /**
@@ -132,11 +135,10 @@ export const reconcileBulkDeletedTags = async (Model, updates, userId) => {
     const staleTagIds = await findUnavailableTagIds(allTagIds, userId);
     if (staleTagIds.length === 0) return null;
 
-    await Model.updateMany(
-        { _id: { $in: docIds }, user: userId },
-        { $pull: { tags: { $in: staleTagIds } } }
-    );
-    return new AppError("One or more tags do not exist or do not belong to you", 400);
+    const filter = { _id: { $in: docIds }, user: userId };
+    await Model.updateMany(filter, { $pull: { tags: { $in: staleTagIds } } });
+    const docs = await Model.find(filter).select("tags").lean();
+    return docs.map(({ _id, tags }) => ({ id: String(_id), tags }));
 };
 
 /**
@@ -152,10 +154,9 @@ export const createTaggedResource = (Model) =>
             afterWrite: (doc, request) =>
                 ensureAssignedTagsStillActive({
                     Model,
-                    docId: doc._id,
+                    doc,
                     userId: request.user.id,
                     assignedTags: request.body.tags,
-                    isCreate: true,
                 }),
         })(req, res, next);
     });
@@ -173,10 +174,9 @@ export const updateTaggedResource = (Model, allowedFields) =>
             afterWrite: (doc, request) =>
                 ensureAssignedTagsStillActive({
                     Model,
-                    docId: doc._id,
+                    doc,
                     userId: request.user.id,
                     assignedTags: request.body.tags,
-                    isCreate: false,
                 }),
         })(req, res, next);
     });

@@ -46,7 +46,7 @@ export function updateOne(Model, preFilter = {}, allowedFields = [], options = {
             }
         }
 
-        const doc = await Model.findOneAndUpdate(
+        let doc = await Model.findOneAndUpdate(
             { _id: req.params.id, ...preFilter },
             { $set: updateData },
             {
@@ -60,8 +60,7 @@ export function updateOne(Model, preFilter = {}, allowedFields = [], options = {
         }
 
         if (options.afterWrite) {
-            const postError = await options.afterWrite(doc, req);
-            if (postError) return next(postError);
+            doc = await options.afterWrite(doc, req);
         }
 
         res.status(200).json({
@@ -72,12 +71,11 @@ export function updateOne(Model, preFilter = {}, allowedFields = [], options = {
 }
 
 export function createOne(Model, options = {}) {
-    return catchAsync(async (req, res, next) => {
-        const doc = await Model.create(req.body);
+    return catchAsync(async (req, res) => {
+        let doc = await Model.create(req.body);
 
         if (options.afterWrite) {
-            const postError = await options.afterWrite(doc, req);
-            if (postError) return next(postError);
+            doc = await options.afterWrite(doc, req);
         }
 
         res.status(201).json({
@@ -183,16 +181,14 @@ export function bulkUpdate(Model, preFilter = {}, options = {}) {
 
         const result = await Model.bulkWrite(bulkOps);
 
-        if (options.afterBulkWrite) {
-            const postError = await options.afterBulkWrite(updates, req);
-            if (postError) return next(postError);
-        }
+        const reconciledTags = await options.afterBulkWrite?.(updates, req);
 
         res.status(200).json({
             status: "success",
             data: {
                 matchedCount: result.matchedCount,
                 modifiedCount: result.modifiedCount,
+                ...(reconciledTags && { reconciledTags }),
             },
         });
     });

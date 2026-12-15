@@ -75,6 +75,23 @@ describe("TextTemplates page", () => {
     expect(await screen.findByText("Create Template Route")).toBeInTheDocument();
   });
 
+  it("retries a failed tag load without changing the search or filter", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(textTemplateApi, "getAll").mockResolvedValue({ status: "success", data: [] });
+    const loadTags = vi.spyOn(tagsApi, "getAll")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({ status: "success", data: [] });
+
+    renderWithProviders(<TextTemplates />, { preloadedUser: defaultLoggedInUser });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load tags");
+    await user.click(screen.getByRole("button", { name: "Retry tags" }));
+    await waitFor(() => expect(loadTags).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    expect(await screen.findByText("No tags yet")).toBeInTheDocument();
+  });
+
   it("renders accessible button tag chips with aria-pressed in TextTemplatesGrid", async () => {
     const user = userEvent.setup();
     const workTag = Object.assign(new Tag(), { id: "t-work", name: "Work", color: "#3182ce" });

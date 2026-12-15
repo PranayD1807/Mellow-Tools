@@ -1,4 +1,4 @@
-import { ApiResponse } from "@/models/ApiResponse";
+import { ApiResponse, TaggedBulkUpdateResult } from "@/models/ApiResponse";
 import privateClient from "@/api/client/private.client";
 import { CreateTextTemplateData, TextTemplate } from "@/models/TextTemplate";
 import { handleApiError } from "@/helper/error.helper";
@@ -184,7 +184,7 @@ const textTemplateApi = {
     }
   },
 
-  bulkUpdate: async (updates: Array<{ id: string; data: Partial<CreateTextTemplateData> }>): Promise<ApiResponse<{ matchedCount: number; modifiedCount: number }>> => {
+  bulkUpdate: async (updates: Array<{ id: string; data: Partial<CreateTextTemplateData> }>): Promise<ApiResponse<TaggedBulkUpdateResult>> => {
     try {
       const encryptedUpdates = await Promise.all(
         updates.map(async (update) => {
@@ -197,7 +197,7 @@ const textTemplateApi = {
         })
       );
 
-      const response = await privateClient.patch<ApiResponse<{ matchedCount: number; modifiedCount: number }>>(
+      const response = await privateClient.patch<ApiResponse<TaggedBulkUpdateResult>>(
         textTemplateEndpoints.bulkUpdate,
         { updates: encryptedUpdates }
       );

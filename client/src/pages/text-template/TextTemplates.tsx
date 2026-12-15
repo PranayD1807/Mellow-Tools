@@ -1,5 +1,5 @@
 import textTemplateApi from "@/api/modules/textTemplates.api";
-import { fetchAllTags, mergeTags } from "@/helper/tag.helper";
+import { useAvailableTags } from "@/hooks/useAvailableTags";
 import { useIterativeSearch } from "@/hooks/useIterativeSearch";
 import SearchingLoader from "@/components/SearchingLoader";
 import NoItems from "@/components/NoItems";
@@ -32,7 +32,7 @@ const TextTemplates = () => {
   const isLoggedIn = useSelector((state: RootState) => state.user.isLoggedIn);
   const [searchInput, setSearchInput] = useState<string>("");
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [tags, setTags] = useState<Tag[]>([]);
+  const { tags, tagLoadError, tagLoadVersion, retryTagLoad } = useAvailableTags(isLoggedIn);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
 
   const navigate = useNavigate();
@@ -74,7 +74,7 @@ const TextTemplates = () => {
     filterFunction,
     pageSize: 20,
     enabled: isLoggedIn,
-    resetKey: tags,
+    resetKey: tagLoadVersion,
   });
 
   useEffect(() => {
@@ -82,18 +82,8 @@ const TextTemplates = () => {
       setTemplates([]);
       setSearchInput("");
       setSearchTerm("");
-      setTags([]);
       setSelectedTagIds([]);
-      return;
     }
-
-    const controller = new AbortController();
-    fetchAllTags(controller.signal).then((res) => {
-      if (!controller.signal.aborted && res.data) {
-        setTags((prev) => mergeTags(prev, res.data!));
-      }
-    });
-    return () => controller.abort();
   }, [isLoggedIn, setTemplates]);
 
   const handleToggleTagFilter = (tagId: string) => {
@@ -205,7 +195,7 @@ const TextTemplates = () => {
                     </HStack>
                   </MenuItem>
                   <MenuSeparator />
-                  {tags.length === 0 ? (
+                  {tags.length === 0 && !tagLoadError ? (
                     <MenuItem value="empty" disabled>
                       <Text fontSize="sm" color="fg.muted">No tags yet</Text>
                     </MenuItem>
@@ -238,6 +228,13 @@ const TextTemplates = () => {
               </MenuRoot>
             </HStack>
           </Flex>
+        )}
+
+        {isLoggedIn && tagLoadError && (
+          <HStack>
+            <Text role="alert">Could not load tags. {tagLoadError}</Text>
+            <Button size="sm" variant="outline" onClick={retryTagLoad}>Retry tags</Button>
+          </HStack>
         )}
 
         {isLoggedIn && selectedTagIds.length > 0 && (

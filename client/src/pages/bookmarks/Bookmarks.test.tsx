@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Bookmarks from "./Bookmarks";
 import bookmarkApi from "@/api/modules/bookmarks.api";
@@ -137,6 +137,41 @@ describe("Bookmarks page", () => {
       expect(deleteSpy).toHaveBeenCalledWith("b-2");
       expect(screen.queryByText("GitHub Docs")).not.toBeInTheDocument();
     });
+  });
+
+  it("keeps newer search results when an older edit finishes", async () => {
+    const user = userEvent.setup();
+    const react = makeBookmark("b1", "React Docs", "https://react.dev");
+    const vitest = makeBookmark("b2", "Vitest", "https://vitest.dev");
+    vi.spyOn(tagsApi, "getAll").mockResolvedValue({ status: "success", data: [] });
+    vi.spyOn(bookmarkApi, "getAll").mockResolvedValue({ status: "success", data: [react, vitest] });
+    let finishUpdate!: (response: Awaited<ReturnType<typeof bookmarkApi.update>>) => void;
+    const update = vi.spyOn(bookmarkApi, "update").mockImplementation(
+      () => new Promise((resolve) => { finishUpdate = resolve; })
+    );
+
+    renderWithProviders(<Bookmarks />, { preloadedUser: defaultLoggedInUser });
+    await screen.findByText("React Docs");
+    const search = screen.getByPlaceholderText("Search...");
+    await user.type(search, "React");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await waitFor(() => expect(screen.queryByText("Vitest")).not.toBeInTheDocument());
+    await user.click(await screen.findByRole("button", { name: "Open menu" }));
+    await user.click(await screen.findByText("Edit"));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(screen.getByPlaceholderText("Search or type new tag...")).toBeDisabled();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await user.clear(search);
+    await user.type(search, "Vitest");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(await screen.findByText("Vitest")).toBeInTheDocument();
+    await act(async () => finishUpdate({ status: "success", data: react }));
+    expect(screen.getByText("Vitest")).toBeInTheDocument();
+    expect(screen.queryByText("React Docs")).not.toBeInTheDocument();
   });
 
   it("keeps BookmarkDialog open when save fails and excludes created items that do not match active tag filter", async () => {

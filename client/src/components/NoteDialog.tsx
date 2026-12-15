@@ -53,7 +53,8 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
   onCreateTag,
 }) => {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-  const [creatingTag, setCreatingTag] = useState(false);
+  const [pendingTagCreations, setPendingTagCreations] = useState(0);
+  const creatingTag = pendingTagCreations > 0;
 
   const open = controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
   const setOpen = (newOpen: boolean) => {
@@ -155,7 +156,10 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
                       selectedTagIds={values.tags}
                       onChange={(nextTags) => setFieldValue("tags", nextTags)}
                       onCreateTag={onCreateTag}
-                      onCreatingChange={setCreatingTag}
+                      disabled={isSubmitting}
+                      onCreatingChange={(creating) =>
+                        setPendingTagCreations((count) => count + (creating ? 1 : -1))
+                      }
                     />
 
                     <DialogFooter justifyContent="flex-end" w="100%">

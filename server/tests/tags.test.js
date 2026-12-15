@@ -271,7 +271,30 @@ describe('Universal Tag Endpoints (/api/v1/tags)', () => {
         expect(noteAfter.body.data.tags).toEqual([]);
     });
 
-    it('should roll back or pull concurrently deleted tags on create, update, and bulk-update', async () => {
+    it('accepts upper and lower case IDs for the same active tag', async () => {
+        const tagRes = await request(app)
+            .post('/api/v1/tags')
+            .set('Authorization', `Bearer ${token}`)
+            .send({ name: 'MixedCase' });
+        const tagId = tagRes.body.data.id;
+        const tags = [tagId, tagId.toUpperCase()];
+
+        const note = await request(app)
+            .post('/api/v1/notes')
+            .set('Authorization', `Bearer ${token}`)
+            .send({ title: 'Tagged note', text: 'Body', tags });
+        expect(note.statusCode).toEqual(201);
+        expect(new Set(note.body.data.tags)).toEqual(new Set([tagId]));
+
+        const bulk = await request(app)
+            .patch('/api/v1/notes/bulk-update')
+            .set('Authorization', `Bearer ${token}`)
+            .send({ updates: [{ id: note.body.data.id, data: { tags } }] });
+        expect(bulk.statusCode).toEqual(200);
+        expect(bulk.body.data.reconciledTags).toBeUndefined();
+    });
+
+    it('returns committed content and reconciled tags after concurrent tag deletion', async () => {
         const tagRes = await request(app)
             .post('/api/v1/tags')
             .set('Authorization', `Bearer ${token}`)
@@ -294,39 +317,49 @@ describe('Universal Tag Endpoints (/api/v1/tags)', () => {
         const racyCreate = await request(app)
             .post('/api/v1/notes')
             .set('Authorization', `Bearer ${token}`)
-            .send({ title: 'Racy Note', text: 'Should roll back', tags: [tagId] });
-        expect(racyCreate.statusCode).toEqual(400);
+            .send({ title: 'Racy Note', text: 'Keep this content', tags: [tagId] });
+        expect(racyCreate.statusCode).toEqual(201);
+        expect(racyCreate.body.data).toMatchObject({ title: 'Racy Note', tags: [] });
         countSpy.mockRestore();
 
         const notesListAfterCreate = await request(app)
             .get('/api/v1/notes')
             .set('Authorization', `Bearer ${token}`);
-        expect(notesListAfterCreate.body.data.map((n) => n.id)).toEqual([existingNote.body.data.id]);
+        expect(notesListAfterCreate.body.data).toEqual(expect.arrayContaining([
+            expect.objectContaining({ id: racyCreate.body.data.id, tags: [] }),
+            expect.objectContaining({ id: existingNote.body.data.id }),
+        ]));
 
         const countSpyUpdate = jest.spyOn(tagModel, 'countDocuments').mockResolvedValueOnce(1);
         const racyUpdate = await request(app)
             .patch(`/api/v1/notes/${existingNote.body.data.id}`)
             .set('Authorization', `Bearer ${token}`)
-            .send({ tags: [tagId] });
-        expect(racyUpdate.statusCode).toEqual(400);
+            .send({ title: 'Edited Note', tags: [tagId.toUpperCase()] });
+        expect(racyUpdate.statusCode).toEqual(200);
+        expect(racyUpdate.body.data).toMatchObject({ title: 'Edited Note', tags: [] });
         countSpyUpdate.mockRestore();
 
         const noteAfterUpdate = await request(app)
             .get(`/api/v1/notes/${existingNote.body.data.id}`)
             .set('Authorization', `Bearer ${token}`);
-        expect(noteAfterUpdate.body.data.tags).toEqual([]);
+        expect(noteAfterUpdate.body.data).toMatchObject({ title: 'Edited Note', tags: [] });
 
         const countSpyBulk = jest.spyOn(tagModel, 'countDocuments').mockResolvedValueOnce(1);
         const racyBulk = await request(app)
             .patch('/api/v1/bookmarks/bulk-update')
             .set('Authorization', `Bearer ${token}`)
-            .send({ updates: [{ id: existingBookmark.body.data.id, data: { tags: [tagId] } }] });
-        expect(racyBulk.statusCode).toEqual(400);
+            .send({ updates: [{ id: existingBookmark.body.data.id, data: { label: 'Edited Bookmark', tags: [tagId] } }] });
+        expect(racyBulk.statusCode).toEqual(200);
+        expect(racyBulk.body.data).toEqual({
+            matchedCount: 1,
+            modifiedCount: 1,
+            reconciledTags: [{ id: existingBookmark.body.data.id, tags: [] }],
+        });
         countSpyBulk.mockRestore();
 
         const bmAfterBulk = await request(app)
             .get(`/api/v1/bookmarks/${existingBookmark.body.data.id}`)
             .set('Authorization', `Bearer ${token}`);
-        expect(bmAfterBulk.body.data.tags).toEqual([]);
+        expect(bmAfterBulk.body.data).toMatchObject({ label: 'Edited Bookmark', tags: [] });
     });
 });

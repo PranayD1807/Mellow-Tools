@@ -1,6 +1,7 @@
 import noteApi from "@/api/modules/note.api";
 import tagsApi from "@/api/modules/tags.api";
-import { fetchAllTags, matchesTagFilter, mergeTags } from "@/helper/tag.helper";
+import { matchesTagFilter, mergeTags } from "@/helper/tag.helper";
+import { useAvailableTags } from "@/hooks/useAvailableTags";
 import { useIterativeSearch } from "@/hooks/useIterativeSearch";
 import NoItems from "@/components/NoItems";
 import NoteDialog from "@/components/NoteDialog";
@@ -34,7 +35,7 @@ const Notes = () => {
   const isLoggedIn = useSelector((state: RootState) => state.user.isLoggedIn);
   const [searchInput, setSearchInput] = useState<string>("");
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [tags, setTags] = useState<Tag[]>([]);
+  const { tags, setTags, tagLoadError, tagLoadVersion, retryTagLoad } = useAvailableTags(isLoggedIn);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const navigate = useNavigate();
 
@@ -64,6 +65,7 @@ const Notes = () => {
     setItems: setNotes,
     loading,
     isSearching,
+    isCurrentSearch,
     currentPage,
     hasMore,
     hasPrev,
@@ -75,7 +77,7 @@ const Notes = () => {
     filterFunction,
     pageSize: 20,
     enabled: isLoggedIn,
-    resetKey: tags,
+    resetKey: tagLoadVersion,
   });
 
   useEffect(() => {
@@ -83,18 +85,8 @@ const Notes = () => {
       setNotes([]);
       setSearchInput("");
       setSearchTerm("");
-      setTags([]);
       setSelectedTagIds([]);
-      return;
     }
-
-    const controller = new AbortController();
-    fetchAllTags(controller.signal).then((res) => {
-      if (!controller.signal.aborted && res.data) {
-        setTags((prev) => mergeTags(prev, res.data!));
-      }
-    });
-    return () => controller.abort();
   }, [isLoggedIn, setNotes]);
 
   const handleCreateTag = async (name: string, color: string): Promise<Tag | null> => {
@@ -161,11 +153,14 @@ const Notes = () => {
       }
       if (res.data) {
         toast.success("Note updated successfully!");
-        setNotes((prevItems) =>
-          prevItems
-            .map((note) => (note.id === docId ? res.data || note : note))
-            .filter(matchesActiveFilters)
-        );
+        const updated = res.data;
+        if (isCurrentSearch()) {
+          setNotes((prevItems) =>
+            prevItems.flatMap((item) =>
+              item.id !== docId ? [item] : matchesActiveFilters(updated) ? [updated] : []
+            )
+          );
+        }
         return true;
       }
       return false;
@@ -278,7 +273,7 @@ const Notes = () => {
                     </HStack>
                   </MenuItem>
                   <MenuSeparator />
-                  {tags.length === 0 ? (
+                  {tags.length === 0 && !tagLoadError ? (
                     <MenuItem value="empty" disabled>
                       <Text fontSize="sm" color="fg.muted">No tags yet</Text>
                     </MenuItem>
@@ -311,6 +306,13 @@ const Notes = () => {
               </MenuRoot>
             </HStack>
           </Flex>
+        )}
+
+        {isLoggedIn && tagLoadError && (
+          <HStack>
+            <Text role="alert">Could not load tags. {tagLoadError}</Text>
+            <Button size="sm" variant="outline" onClick={retryTagLoad}>Retry tags</Button>
+          </HStack>
         )}
 
         {isLoggedIn && selectedTagIds.length > 0 && (
@@ -367,33 +369,33 @@ const Notes = () => {
               handleDeleteNote={handleDelete}
             />
             <SearchingLoader isSearching={isSearching} />
-
-            {/* Pagination Controls */}
-            {isLoggedIn && notes.length > 0 && !isSearching && (
-              <Flex justify="center" align="center" gap={4} py={6}>
-                <Button
-                  onClick={prevPage}
-                  disabled={!hasPrev}
-                  variant="outline"
-                  size="sm"
-                >
-                  Previous
-                </Button>
-                <Text fontSize="sm" fontWeight="medium">
-                  Page {currentPage + 1}
-                </Text>
-                <Button
-                  onClick={nextPage}
-                  disabled={!hasMore}
-                  variant="outline"
-                  size="sm"
-                  loading={loading}
-                >
-                  Next
-                </Button>
-              </Flex>
-            )}
           </>
+        )}
+
+        {/* Pagination Controls */}
+        {isLoggedIn && (notes.length > 0 || hasPrev) && !isSearching && (
+          <Flex justify="center" align="center" gap={4} py={6}>
+            <Button
+              onClick={prevPage}
+              disabled={!hasPrev}
+              variant="outline"
+              size="sm"
+            >
+              Previous
+            </Button>
+            <Text fontSize="sm" fontWeight="medium">
+              Page {currentPage + 1}
+            </Text>
+            <Button
+              onClick={nextPage}
+              disabled={!hasMore}
+              variant="outline"
+              size="sm"
+              loading={loading}
+            >
+              Next
+            </Button>
+          </Flex>
         )}
       </Flex>
     </>

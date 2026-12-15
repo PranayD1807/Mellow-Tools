@@ -1,4 +1,4 @@
-import { ApiResponse } from "@/models/ApiResponse";
+import { ApiResponse, TaggedBulkUpdateResult } from "@/models/ApiResponse";
 import privateClient from "@/api/client/private.client";
 import { handleApiError } from "@/helper/error.helper";
 import { Bookmark, CreateBookmarkData } from "@/models/Bookmark";
@@ -167,7 +167,7 @@ const bookmarkApi = {
     }
   },
 
-  bulkUpdate: async (updates: Array<{ id: string; data: Partial<CreateBookmarkData> }>): Promise<ApiResponse<{ matchedCount: number; modifiedCount: number }>> => {
+  bulkUpdate: async (updates: Array<{ id: string; data: Partial<CreateBookmarkData> }>): Promise<ApiResponse<TaggedBulkUpdateResult>> => {
     try {
       const encryptedUpdates = await Promise.all(
         updates.map(async (update) => {
@@ -180,7 +180,7 @@ const bookmarkApi = {
         })
       );
 
-      const response = await privateClient.patch<ApiResponse<{ matchedCount: number; modifiedCount: number }>>(
+      const response = await privateClient.patch<ApiResponse<TaggedBulkUpdateResult>>(
         bookmarkEndpoints.bulkUpdate,
         { updates: encryptedUpdates }
       );

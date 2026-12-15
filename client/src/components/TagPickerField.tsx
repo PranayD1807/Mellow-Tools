@@ -10,6 +10,7 @@ interface TagPickerFieldProps {
   selectedTagIds: string[];
   onChange: (tagIds: string[]) => void;
   onCreateTag?: (name: string, color: string) => Promise<Tag | null>;
+  disabled?: boolean;
   onCreatingChange?: (creating: boolean) => void;
 }
 
@@ -18,6 +19,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
   selectedTagIds,
   onChange,
   onCreateTag,
+  disabled = false,
   onCreatingChange,
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -52,6 +54,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
   const canCreateNew = Boolean(onCreateTag && searchQuery.trim() && !exactMatchExists);
 
   const handleToggle = (tagId: string) => {
+    if (disabled) return;
     const isSelected = selectedTagIds.includes(tagId);
     onChange(
       isSelected
@@ -62,7 +65,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
 
   const handleCreate = async () => {
     const trimmed = searchQuery.trim();
-    if (creatingRef.current || !trimmed || !onCreateTag) return;
+    if (disabled || creatingRef.current || !canCreateNew || !onCreateTag) return;
     creatingRef.current = true;
     setCreatingTag(true);
     onCreatingChange?.(true);
@@ -110,7 +113,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
                 style={{ backgroundColor: tag.color || "#3182ce", color: "#fff" }}
                 onClick={() => handleToggle(tag.id)}
               >
-                <button type="button">{tag.name} ×</button>
+                <button type="button" disabled={disabled}>{tag.name} ×</button>
               </Badge>
             ))}
           </Flex>
@@ -121,6 +124,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
           size="sm"
           placeholder={onCreateTag ? "Search or type new tag..." : "Search tags..."}
           value={searchQuery}
+          disabled={disabled}
           onFocus={() => setDropdownOpen(true)}
           onChange={(e) => {
             setSearchQuery(e.target.value);
@@ -137,7 +141,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
         />
 
         {/* Scrollable dropdown (shown while searching/focused) */}
-        {dropdownOpen && (
+        {dropdownOpen && !disabled && (
           <VStack
             align="stretch"
             gap={2}
@@ -167,7 +171,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleToggle(tag.id)}
                   >
-                    <button type="button">+ {tag.name}</button>
+                    <button type="button" disabled={disabled}>+ {tag.name}</button>
                   </Badge>
                 ))}
               </Flex>

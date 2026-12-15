@@ -226,6 +226,7 @@ const CreateTextTemplate = () => {
             onChange={setSelectedTagIds}
             onCreateTag={handleCreateTag}
             onCreatingChange={setCreatingTag}
+            disabled={isSaving}
           />
           <Separator />
           {/* List of placeholders */}

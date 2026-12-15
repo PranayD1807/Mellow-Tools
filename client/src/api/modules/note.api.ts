@@ -1,4 +1,4 @@
-import { ApiResponse } from "@/models/ApiResponse";
+import { ApiResponse, TaggedBulkUpdateResult } from "@/models/ApiResponse";
 import privateClient from "@/api/client/private.client";
 import { handleApiError } from "@/helper/error.helper";
 import { CreateTextNoteData, TextNote } from "@/models/TextNote";
@@ -168,7 +168,7 @@ const noteApi = {
     }
   },
 
-  bulkUpdate: async (updates: Array<{ id: string; data: Partial<CreateTextNoteData> }>): Promise<ApiResponse<{ matchedCount: number; modifiedCount: number }>> => {
+  bulkUpdate: async (updates: Array<{ id: string; data: Partial<CreateTextNoteData> }>): Promise<ApiResponse<TaggedBulkUpdateResult>> => {
     try {
       const encryptedUpdates = await Promise.all(
         updates.map(async (update) => {
@@ -181,7 +181,7 @@ const noteApi = {
         })
       );
 
-      const response = await privateClient.patch<ApiResponse<{ matchedCount: number; modifiedCount: number }>>(
+      const response = await privateClient.patch<ApiResponse<TaggedBulkUpdateResult>>(
         noteEndpoints.bulkUpdate,
         { updates: encryptedUpdates }
       );

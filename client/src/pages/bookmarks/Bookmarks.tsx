@@ -1,6 +1,7 @@
 import bookmarkApi from "@/api/modules/bookmarks.api";
 import tagsApi from "@/api/modules/tags.api";
-import { fetchAllTags, matchesTagFilter, mergeTags } from "@/helper/tag.helper";
+import { matchesTagFilter, mergeTags } from "@/helper/tag.helper";
+import { useAvailableTags } from "@/hooks/useAvailableTags";
 import { useIterativeSearch } from "@/hooks/useIterativeSearch";
 import BookmarkDialog from "@/components/BookmarkDialog";
 import BookmarksGrid from "@/components/BookmarksGrid";
@@ -34,7 +35,7 @@ const Bookmarks = () => {
   const isLoggedIn = useSelector((state: RootState) => state.user.isLoggedIn);
   const [searchInput, setSearchInput] = useState<string>("");
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [tags, setTags] = useState<Tag[]>([]);
+  const { tags, setTags, tagLoadError, tagLoadVersion, retryTagLoad } = useAvailableTags(isLoggedIn);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const navigate = useNavigate();
   const logoKey = import.meta.env.VITE_LOGO_DEV_KEY;
@@ -66,6 +67,7 @@ const Bookmarks = () => {
     setItems: setBookmarks,
     loading,
     isSearching,
+    isCurrentSearch,
     currentPage,
     hasMore,
     hasPrev,
@@ -77,7 +79,7 @@ const Bookmarks = () => {
     filterFunction,
     pageSize: 40,
     enabled: isLoggedIn,
-    resetKey: tags,
+    resetKey: tagLoadVersion,
   });
 
   useEffect(() => {
@@ -85,19 +87,8 @@ const Bookmarks = () => {
       setBookmarks([]);
       setSearchInput("");
       setSearchTerm("");
-      setTags([]);
       setSelectedTagIds([]);
-      return;
     }
-
-    const controller = new AbortController();
-    fetchAllTags(controller.signal).then((res) => {
-      if (!controller.signal.aborted && res.data) {
-        setTags((prev) => mergeTags(prev, res.data!));
-      }
-    });
-
-    return () => controller.abort();
   }, [isLoggedIn, setBookmarks]);
 
   const handleCreateTag = async (name: string, color: string): Promise<Tag | null> => {
@@ -212,11 +203,14 @@ const Bookmarks = () => {
       }
       if (res.data) {
         toast.success("Bookmark updated successfully!");
-        setBookmarks((prevItems) =>
-          prevItems
-            .map((bookmark) => (bookmark.id === docId ? res.data || bookmark : bookmark))
-            .filter(matchesActiveFilters)
-        );
+        const updated = res.data;
+        if (isCurrentSearch()) {
+          setBookmarks((prevItems) =>
+            prevItems.flatMap((item) =>
+              item.id !== docId ? [item] : matchesActiveFilters(updated) ? [updated] : []
+            )
+          );
+        }
         return true;
       }
       return false;
@@ -305,7 +299,7 @@ const Bookmarks = () => {
                     </HStack>
                   </MenuItem>
                   <MenuSeparator />
-                  {tags.length === 0 ? (
+                  {tags.length === 0 && !tagLoadError ? (
                     <MenuItem value="empty" disabled>
                       <Text fontSize="sm" color="fg.muted">No tags yet</Text>
                     </MenuItem>
@@ -338,6 +332,13 @@ const Bookmarks = () => {
               </MenuRoot>
             </HStack>
           </Flex>
+        )}
+
+        {isLoggedIn && tagLoadError && (
+          <HStack>
+            <Text role="alert">Could not load tags. {tagLoadError}</Text>
+            <Button size="sm" variant="outline" onClick={retryTagLoad}>Retry tags</Button>
+          </HStack>
         )}
 
         {isLoggedIn && selectedTagIds.length > 0 && (
@@ -398,33 +399,33 @@ const Bookmarks = () => {
               handleDeleteBookmark={handleDelete}
             />
             <SearchingLoader isSearching={isSearching} />
-
-            {/* Pagination Controls */}
-            {isLoggedIn && bookmarks.length > 0 && !isSearching && (
-              <Flex justify="center" align="center" gap={4} py={6}>
-                <Button
-                  onClick={prevPage}
-                  disabled={!hasPrev}
-                  variant="outline"
-                  size="sm"
-                >
-                  Previous
-                </Button>
-                <Text fontSize="sm" fontWeight="medium">
-                  Page {currentPage + 1}
-                </Text>
-                <Button
-                  onClick={nextPage}
-                  disabled={!hasMore}
-                  variant="outline"
-                  size="sm"
-                  loading={loading}
-                >
-                  Next
-                </Button>
-              </Flex>
-            )}
           </>
+        )}
+
+        {/* Pagination Controls */}
+        {isLoggedIn && (bookmarks.length > 0 || hasPrev) && !isSearching && (
+          <Flex justify="center" align="center" gap={4} py={6}>
+            <Button
+              onClick={prevPage}
+              disabled={!hasPrev}
+              variant="outline"
+              size="sm"
+            >
+              Previous
+            </Button>
+            <Text fontSize="sm" fontWeight="medium">
+              Page {currentPage + 1}
+            </Text>
+            <Button
+              onClick={nextPage}
+              disabled={!hasMore}
+              variant="outline"
+              size="sm"
+              loading={loading}
+            >
+              Next
+            </Button>
+          </Flex>
         )}
       </Flex>
     </>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
 import { ApiResponse } from "@/models/ApiResponse";
 
 interface UseIterativeSearchProps<T extends { id: string }> {
@@ -32,7 +32,16 @@ export function useIterativeSearch<T extends { id: string }>({
     const mountedRef = useRef(true);
     const abortControllerRef = useRef<AbortController | null>(null);
     const fetchIdRef = useRef(0);
-    const prevResetKeyRef = useRef(resetKey);
+    const activeResetKey = searchQuery.trim() ? resetKey : undefined;
+    const searchGeneration = useMemo(
+        () => ({ fetchFunction, searchQuery, enabled, activeResetKey }),
+        [fetchFunction, searchQuery, enabled, activeResetKey]
+    );
+    const currentGenerationRef = useRef(searchGeneration);
+
+    useLayoutEffect(() => {
+        currentGenerationRef.current = searchGeneration;
+    }, [searchGeneration]);
 
     useEffect(() => {
         mountedRef.current = true;
@@ -59,15 +68,7 @@ export function useIterativeSearch<T extends { id: string }>({
 
     useEffect(() => {
         resetSearchState();
-    }, [searchQuery, fetchFunction, enabled, resetSearchState]);
-
-    useEffect(() => {
-        if (prevResetKeyRef.current === resetKey) return;
-        prevResetKeyRef.current = resetKey;
-        if (searchQuery.trim()) {
-            resetSearchState();
-        }
-    }, [resetKey, searchQuery, resetSearchState]);
+    }, [searchGeneration, resetSearchState]);
 
     const fetchMore = useCallback(async () => {
         if (!enabled || serverExhausted || loading || isSearching) return;
@@ -179,6 +180,7 @@ export function useIterativeSearch<T extends { id: string }>({
     return {
         items: pagedItems,
         setItems: setAllMatches,
+        isCurrentSearch: () => mountedRef.current && currentGenerationRef.current === searchGeneration,
         loading,
         isSearching,
         error,

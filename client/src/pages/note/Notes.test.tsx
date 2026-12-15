@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Notes from "./Notes";
 import noteApi from "@/api/modules/note.api";
@@ -141,6 +141,74 @@ describe("Notes page", () => {
     });
   });
 
+  it("keeps a searched note's draft open when creating a tag inline", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(tagsApi, "getAll").mockResolvedValue({ status: "success", data: [] });
+    let finishCreate!: (response: Awaited<ReturnType<typeof tagsApi.create>>) => void;
+    const createTag = vi.spyOn(tagsApi, "create").mockImplementation(
+      () => new Promise((resolve) => { finishCreate = resolve; })
+    );
+    const getNotes = vi.spyOn(noteApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [makeNote("n1", "Sprint note", "Old draft")],
+    });
+
+    renderWithProviders(<Notes />, { preloadedUser: defaultLoggedInUser });
+    await screen.findByText("Sprint note");
+    await user.type(screen.getByPlaceholderText("Search..."), "Sprint");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await waitFor(() => expect(getNotes).toHaveBeenLastCalledWith(
+      expect.objectContaining({ limit: 80 }), expect.any(AbortSignal)
+    ));
+    await user.click(await screen.findByRole("button", { name: "Open menu" }));
+    await user.click(await screen.findByText("Edit"));
+    const text = await screen.findByPlaceholderText("Enter note text");
+    await user.type(text, " with changes");
+    const picker = screen.getByPlaceholderText("Search or type new tag...");
+    await user.type(picker, "Draft tag{Enter}");
+    expect(createTag).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await act(async () => finishCreate({
+      status: "success",
+      data: Object.assign(new Tag(), { id: "new-tag", name: "Draft tag" }),
+    }));
+
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(await screen.findByRole("button", { name: "Draft tag ×" })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Enter note text")).toHaveValue("Old draft with changes");
+  });
+
+  it("allows going back when an edit removes the only result on the last page", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(tagsApi, "getAll").mockResolvedValue({ status: "success", data: [] });
+    const notes = Array.from({ length: 21 }, (_, i) => makeNote(String(i), `Match ${i}`, "Body"));
+    vi.spyOn(noteApi, "getAll").mockImplementation(async ({ page, limit } = {}) => ({
+      status: "success",
+      data: notes.slice(((page ?? 1) - 1) * (limit ?? 20), (page ?? 1) * (limit ?? 20)),
+    }));
+    vi.spyOn(noteApi, "update").mockResolvedValue({
+      status: "success",
+      data: makeNote("20", "Edited", "Body"),
+    });
+
+    renderWithProviders(<Notes />, { preloadedUser: defaultLoggedInUser });
+    await screen.findByText("Match 0");
+    await user.type(screen.getByPlaceholderText("Search..."), "Match");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await user.click(await screen.findByRole("button", { name: "Next" }));
+    await screen.findByText("Match 20");
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    await user.click(await screen.findByText("Edit"));
+    const title = await screen.findByPlaceholderText("Note Title");
+    await user.clear(title);
+    await user.type(title, "Edited");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(screen.queryByText("Match 20")).not.toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    expect(await screen.findByText("Match 0")).toBeInTheDocument();
+  });
+
   it("keeps NoteDialog open when save fails, uses button tag chips with aria-pressed, and applies active tag filter on create", async () => {
     const user = userEvent.setup();
     const workTag = Object.assign(new Tag(), { id: "t-work", name: "Work", color: "#3182ce" });
@@ -188,6 +256,7 @@ describe("Notes page", () => {
 
     await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
     expect(screen.getByDisplayValue("Untagged Note")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Search or type new tag...")).toBeEnabled();
 
     // Retry succeeds -> dialog closes, untagged note is excluded under Work filter
     await user.click(screen.getByRole("button", { name: "Save" }));
