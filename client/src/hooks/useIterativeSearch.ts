@@ -180,6 +180,7 @@ export function useIterativeSearch<T extends { id: string }>({
     return {
         items: pagedItems,
         setItems: setAllMatches,
+        refresh: resetSearchState,
         isCurrentSearch: () => mountedRef.current && currentGenerationRef.current === searchGeneration,
         loading,
         isSearching,

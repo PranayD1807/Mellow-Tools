@@ -65,6 +65,7 @@ const Bookmarks = () => {
   const {
     items: bookmarks,
     setItems: setBookmarks,
+    refresh: refreshBookmarks,
     loading,
     isSearching,
     isCurrentSearch,
@@ -173,8 +174,12 @@ const Bookmarks = () => {
         return false;
       }
       if (res.data) {
-        if (matchesActiveFilters(res.data)) {
-          setBookmarks((prevItems) => [res.data!, ...prevItems]);
+        if (isCurrentSearch()) {
+          if (matchesActiveFilters(res.data)) {
+            setBookmarks((prevItems) => [res.data!, ...prevItems]);
+          }
+        } else {
+          refreshBookmarks();
         }
         toast.success("Bookmark added successfully!");
         return true;
@@ -210,6 +215,8 @@ const Bookmarks = () => {
               item.id !== docId ? [item] : matchesActiveFilters(updated) ? [updated] : []
             )
           );
+        } else {
+          refreshBookmarks();
         }
         return true;
       }

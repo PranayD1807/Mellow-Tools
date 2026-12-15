@@ -63,6 +63,7 @@ const Notes = () => {
   const {
     items: notes,
     setItems: setNotes,
+    refresh: refreshNotes,
     loading,
     isSearching,
     isCurrentSearch,
@@ -130,8 +131,12 @@ const Notes = () => {
         return false;
       }
       if (res.data) {
-        if (matchesActiveFilters(res.data)) {
-          setNotes((prevItems) => [res.data!, ...prevItems]);
+        if (isCurrentSearch()) {
+          if (matchesActiveFilters(res.data)) {
+            setNotes((prevItems) => [res.data!, ...prevItems]);
+          }
+        } else {
+          refreshNotes();
         }
         toast.success("Note added successfully!");
         return true;
@@ -160,6 +165,8 @@ const Notes = () => {
               item.id !== docId ? [item] : matchesActiveFilters(updated) ? [updated] : []
             )
           );
+        } else {
+          refreshNotes();
         }
         return true;
       }
