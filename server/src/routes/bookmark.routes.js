@@ -83,6 +83,10 @@ router.patch("/bulk-update", bulkUpdateBookmarks);
  *                 type: string
  *               logoUrl:
  *                 type: string
+ *               tags:
+ *                 type: array
+ *                 items:
+ *                   type: string
  *     responses:
  *       201:
  *         description: Bookmark created
@@ -134,6 +138,10 @@ router
  *                 type: string
  *               logoUrl:
  *                 type: string
+ *               tags:
+ *                 type: array
+ *                 items:
+ *                   type: string
  *     responses:
  *       200:
  *         description: Bookmark updated

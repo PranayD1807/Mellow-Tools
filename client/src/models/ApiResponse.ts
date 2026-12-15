@@ -11,3 +11,9 @@ export interface ApiResponse<T> {
     status?: string;
   };
 }
+
+export interface TaggedBulkUpdateResult {
+  matchedCount: number;
+  modifiedCount: number;
+  reconciledTags?: Array<{ id: string; tags: string[] }>;
+}

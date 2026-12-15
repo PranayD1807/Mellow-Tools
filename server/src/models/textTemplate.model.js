@@ -21,6 +21,10 @@ const textTemplateSchema = new mongoose.Schema({
             defaultValue: { type: String },
         }
     ],
+    tags: [{
+        type: Schema.Types.ObjectId,
+        ref: "Tag",
+    }],
 }, {
     ...modelOptions,
     toJSON: {

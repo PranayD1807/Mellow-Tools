@@ -1,7 +1,8 @@
 class APIFeatures {
-    constructor(query, queryString) {
+    constructor(query, queryString, protectedFields = []) {
         this.query = query;
         this.queryString = queryString;
+        this.protectedFields = new Set(protectedFields);
     }
 
     filter() {
@@ -9,6 +10,11 @@ class APIFeatures {
 
         const excludedFields = ['page', 'sort', 'limit', 'fields', 'search'];
         excludedFields.forEach(el => delete queryObj[el]);
+        for (const key of Object.keys(queryObj)) {
+            if (this.protectedFields.has(key) || key.startsWith('$')) {
+                delete queryObj[key];
+            }
+        }
 
         let queryStr = JSON.stringify(queryObj);
 

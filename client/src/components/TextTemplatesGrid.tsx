@@ -1,18 +1,25 @@
 import React from "react";
-import { Grid, Text, HStack, VStack, Box } from "@chakra-ui/react";
+import { Badge, Flex, Grid, Text, HStack, VStack, Box } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
 import { TextTemplate } from "@/models/TextTemplate";
+import { Tag } from "@/models/Tag";
 import { Button } from "./ui/button";
 import { MdEdit, MdDelete } from "react-icons/md";
 import DeleteConfirmationDialog from "./DeleteConfirmationDialog";
 
 interface TextTemplatesGridProps {
   templates: TextTemplate[];
+  tags?: Tag[];
+  selectedTagIds?: string[];
+  onTagClick?: (tagId: string) => void;
   handleDeleteTemplate: (contactId: string) => Promise<void>;
 }
 
 const TextTemplatesGrid: React.FC<TextTemplatesGridProps> = ({
   templates: templates,
+  tags = [],
+  selectedTagIds = [],
+  onTagClick,
   handleDeleteTemplate: handleDeleteTemplate,
 }) => {
   const [deletingTemplate, setDeletingTemplate] = React.useState<TextTemplate | null>(null);
@@ -65,6 +72,51 @@ const TextTemplatesGrid: React.FC<TextTemplatesGridProps> = ({
                   hour12: true,
                 })}
               </Text>
+
+              {template.tags && template.tags.length > 0 && (
+                <Flex wrap="wrap" gap={1} pt={1}>
+                  {template.tags
+                    .map((id) => tags.find((t) => t.id === id))
+                    .filter((t): t is Tag => !!t)
+                    .map((tag) => {
+                      const isSelected = selectedTagIds.includes(tag.id);
+                      return onTagClick ? (
+                        <Badge
+                          key={tag.id}
+                          asChild
+                          size="xs"
+                          px={1.5}
+                          borderRadius="full"
+                          cursor="pointer"
+                          variant={isSelected ? "solid" : "subtle"}
+                          style={{
+                            backgroundColor: isSelected ? tag.color || "#3182ce" : undefined,
+                            color: isSelected ? "#fff" : tag.color || "#3182ce",
+                          }}
+                          onClick={() => onTagClick(tag.id)}
+                        >
+                          <button type="button" aria-pressed={isSelected}>
+                            {tag.name}
+                          </button>
+                        </Badge>
+                      ) : (
+                        <Badge
+                          key={tag.id}
+                          size="xs"
+                          px={1.5}
+                          borderRadius="full"
+                          variant={isSelected ? "solid" : "subtle"}
+                          style={{
+                            backgroundColor: isSelected ? tag.color || "#3182ce" : undefined,
+                            color: isSelected ? "#fff" : tag.color || "#3182ce",
+                          }}
+                        >
+                          {tag.name}
+                        </Badge>
+                      );
+                    })}
+                </Flex>
+              )}
             </VStack>
 
             <HStack w="100%">

@@ -1,4 +1,4 @@
-import { ApiResponse } from "@/models/ApiResponse";
+import { ApiResponse, TaggedBulkUpdateResult } from "@/models/ApiResponse";
 import privateClient from "@/api/client/private.client";
 import { handleApiError } from "@/helper/error.helper";
 import { Bookmark, CreateBookmarkData } from "@/models/Bookmark";
@@ -13,13 +13,16 @@ const bookmarkEndpoints = {
 };
 
 const bookmarkApi = {
-  getAll: async (params: { page?: number; limit?: number; sort?: string } = {}, signal?: AbortSignal): Promise<ApiResponse<Bookmark[]>> => {
+  getAll: async (params: { page?: number; limit?: number; sort?: string; tags?: string[] } = {}, signal?: AbortSignal): Promise<ApiResponse<Bookmark[]>> => {
     try {
       const queryParams = new URLSearchParams();
       queryParams.append("fields", "-user");
       if (params.page) queryParams.append("page", params.page.toString());
       if (params.limit) queryParams.append("limit", params.limit.toString());
       if (params.sort) queryParams.append("sort", params.sort);
+      if (params.tags && params.tags.length > 0) {
+        queryParams.append("tags[in]", params.tags.join(","));
+      }
 
       const endpoint = `bookmarks?${queryParams.toString()}`;
 
@@ -164,7 +167,7 @@ const bookmarkApi = {
     }
   },
 
-  bulkUpdate: async (updates: Array<{ id: string; data: Partial<CreateBookmarkData> }>): Promise<ApiResponse<{ matchedCount: number; modifiedCount: number }>> => {
+  bulkUpdate: async (updates: Array<{ id: string; data: Partial<CreateBookmarkData> }>): Promise<ApiResponse<TaggedBulkUpdateResult>> => {
     try {
       const encryptedUpdates = await Promise.all(
         updates.map(async (update) => {
@@ -177,7 +180,7 @@ const bookmarkApi = {
         })
       );
 
-      const response = await privateClient.patch<ApiResponse<{ matchedCount: number; modifiedCount: number }>>(
+      const response = await privateClient.patch<ApiResponse<TaggedBulkUpdateResult>>(
         bookmarkEndpoints.bulkUpdate,
         { updates: encryptedUpdates }
       );

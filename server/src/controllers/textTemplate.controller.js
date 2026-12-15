@@ -1,16 +1,16 @@
-import { createOne, updateOne, getAll, getOne, deleteOne, bulkUpdate } from "./handlerFactory.js";
+import { getAll, getOne, deleteOne } from "./handlerFactory.js";
 import textTemplateModel from "../models/textTemplate.model.js";
+import {
+    createTaggedResource,
+    updateTaggedResource,
+    bulkUpdateTaggedResource,
+} from "../utils/tagValidator.js";
 
-export const createTextTemplate = (req, res, next) => {
-    req.body.user = req.user.id;
-    return createOne(textTemplateModel)(req, res, next);
-};
+const TEXT_TEMPLATE_ALLOWED_FIELDS = ['title', 'content', 'placeholders', 'tags'];
 
-export const updateTextTemplate = (req, res, next) => {
-    const userFilter = { user: req.user.id };
-    const allowedFields = ['title', 'content', 'placeholders'];
-    return updateOne(textTemplateModel, userFilter, allowedFields)(req, res, next);
-};
+export const createTextTemplate = createTaggedResource(textTemplateModel);
+
+export const updateTextTemplate = updateTaggedResource(textTemplateModel, TEXT_TEMPLATE_ALLOWED_FIELDS);
 
 export const getAllTextTemplates = (req, res, next) => {
     const preFilter = { user: req.user.id };
@@ -28,7 +28,4 @@ export const deleteTextTemplate = (req, res, next) => {
     return deleteOne(textTemplateModel, preFilter)(req, res, next);
 };
 
-export const bulkUpdateTextTemplates = (req, res, next) => {
-    const preFilter = { user: req.user.id };
-    return bulkUpdate(textTemplateModel, preFilter)(req, res, next);
-};
+export const bulkUpdateTextTemplates = bulkUpdateTaggedResource(textTemplateModel, TEXT_TEMPLATE_ALLOWED_FIELDS);

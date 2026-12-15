@@ -4,6 +4,7 @@ export class TextNote extends EncryptableEntity {
   id!: string;
   title!: string;
   text!: string;
+  tags?: string[];
   user!: string;
   createdAt!: string;
   updatedAt!: string;
@@ -20,6 +21,7 @@ export class TextNote extends EncryptableEntity {
 export class CreateTextNoteData extends EncryptableEntity {
   title!: string;
   text!: string;
+  tags?: string[];
 
   encryptFields(): (keyof this)[] {
     return ["title", "text"];

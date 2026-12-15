@@ -7,6 +7,7 @@ export class Bookmark extends EncryptableEntity {
   user!: string;
   url!: string;
   logoUrl!: string;
+  tags?: string[];
   createdAt!: string;
   updatedAt!: string;
 
@@ -24,6 +25,7 @@ export class CreateBookmarkData extends EncryptableEntity {
   note?: string;
   url!: string;
   logoUrl?: string;
+  tags?: string[];
 
   encryptFields(): (keyof this)[] {
     return ["label", "note", "logoUrl", "url"];

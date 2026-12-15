@@ -1,16 +1,16 @@
-import { createOne, updateOne, getAll, getOne, deleteOne, bulkUpdate } from "./handlerFactory.js";
+import { getAll, getOne, deleteOne } from "./handlerFactory.js";
 import noteModel from "../models/note.model.js";
+import {
+    createTaggedResource,
+    updateTaggedResource,
+    bulkUpdateTaggedResource,
+} from "../utils/tagValidator.js";
 
-export const createNote = (req, res, next) => {
-    req.body.user = req.user.id;
-    return createOne(noteModel)(req, res, next);
-};
+const NOTE_ALLOWED_FIELDS = ['title', 'text', 'tags'];
 
-export const updateNote = (req, res, next) => {
-    const userFilter = { user: req.user.id };
-    const allowedFields = ['title', 'text'];
-    return updateOne(noteModel, userFilter, allowedFields)(req, res, next);
-};
+export const createNote = createTaggedResource(noteModel);
+
+export const updateNote = updateTaggedResource(noteModel, NOTE_ALLOWED_FIELDS);
 
 export const getAllNotes = (req, res, next) => {
     const preFilter = { user: req.user.id };
@@ -28,7 +28,4 @@ export const deleteNote = (req, res, next) => {
     return deleteOne(noteModel, preFilter)(req, res, next);
 };
 
-export const bulkUpdateNotes = (req, res, next) => {
-    const preFilter = { user: req.user.id };
-    return bulkUpdate(noteModel, preFilter)(req, res, next);
-};
+export const bulkUpdateNotes = bulkUpdateTaggedResource(noteModel, NOTE_ALLOWED_FIELDS);

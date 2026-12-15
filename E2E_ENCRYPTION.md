@@ -329,7 +329,8 @@ All models extend `EncryptableEntity` and define which fields are encrypted:
 | Model | Encrypted Fields |
 |-------|-----------------|
 | **TextNote** | `title`, `text` |
-| **Bookmark** | `label`, `note`, `url`, `logoUrl` |
+| **Bookmark** | `label`, `note`, `url`, `logoUrl` (`tags` unencrypted for filtering) |
+| **Tag** | `name` (`color` unencrypted for badge styling) |
 | **TextTemplate** | `title`, `content`, `placeholders` |
 | **JobApplication** | `company`, `role`, `location`, `jobLink`, `note`, `interviewStage` |
 

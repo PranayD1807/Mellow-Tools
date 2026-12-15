@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { Formik, Field as FormikField } from "formik";
 import { Field } from "@/components/ui/field";
+import TagPickerField from "@/components/TagPickerField";
+import { Tag } from "@/models/Tag";
 
 const validateForm = (values: { title: string; text?: string }) => {
   const errors: { title?: string; text?: string } = {};
@@ -31,11 +33,13 @@ const validateForm = (values: { title: string; text?: string }) => {
 
 interface NoteDialogProps {
   children?: ReactNode;
-  onSave: (values: { title: string; text: string }) => Promise<void>;
-  initialValues?: Partial<{ title: string; text: string }>;
+  onSave: (values: { title: string; text: string; tags?: string[] }) => Promise<boolean | void>;
+  initialValues?: Partial<{ title: string; text: string; tags?: string[] }>;
   title?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  availableTags?: Tag[];
+  onCreateTag?: (name: string, color: string) => Promise<Tag | null>;
 }
 
 const NoteDialog: React.FC<NoteDialogProps> = ({
@@ -45,8 +49,12 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
   title = "Add Note",
   open: controlledOpen,
   onOpenChange: setControlledOpen,
+  availableTags = [],
+  onCreateTag,
 }) => {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const [pendingTagCreations, setPendingTagCreations] = useState(0);
+  const creatingTag = pendingTagCreations > 0;
 
   const open = controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
   const setOpen = (newOpen: boolean) => {
@@ -60,6 +68,7 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
   const formattedInitialValues = {
     title: initialValues.title || "",
     text: initialValues.text || "",
+    tags: initialValues.tags || [],
   };
 
   return (
@@ -78,12 +87,23 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
           </DialogHeader>
           <DialogBody>
             <Formik
+              enableReinitialize
               initialValues={formattedInitialValues}
               validate={validateForm}
               onSubmit={async (values, actions) => {
-                await onSave(values);
-                setOpen(false);
-                actions.resetForm();
+                if (creatingTag) return;
+                const includeTags =
+                  values.tags.length > 0 ||
+                  (initialValues.tags && initialValues.tags.length > 0);
+                const result = await onSave({
+                  title: values.title,
+                  text: values.text,
+                  ...(includeTags ? { tags: values.tags } : {}),
+                });
+                if (result !== false) {
+                  setOpen(false);
+                  actions.resetForm();
+                }
               }}
             >
               {({
@@ -92,6 +112,7 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
                 errors,
                 touched,
                 handleChange,
+                setFieldValue,
                 isSubmitting,
               }) => (
                 <form onSubmit={handleSubmit}>
@@ -130,11 +151,22 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
                       />
                     </Field>
 
+                    <TagPickerField
+                      availableTags={availableTags}
+                      selectedTagIds={values.tags}
+                      onChange={(nextTags) => setFieldValue("tags", nextTags)}
+                      onCreateTag={onCreateTag}
+                      disabled={isSubmitting}
+                      onCreatingChange={(creating) =>
+                        setPendingTagCreations((count) => count + (creating ? 1 : -1))
+                      }
+                    />
+
                     <DialogFooter justifyContent="flex-end" w="100%">
                       <DialogActionTrigger asChild>
                         <Button variant="outline">Cancel</Button>
                       </DialogActionTrigger>
-                      <Button type="submit" loading={isSubmitting}>
+                      <Button type="submit" loading={isSubmitting} disabled={isSubmitting || creatingTag}>
                         Save
                       </Button>
                     </DialogFooter>

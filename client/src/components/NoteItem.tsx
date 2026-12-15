@@ -1,5 +1,7 @@
 import { useState } from "react";
 import {
+  Badge,
+  Flex,
   Text,
   HStack,
   VStack,
@@ -19,6 +21,7 @@ import DeleteConfirmationDialog from "./DeleteConfirmationDialog";
 import NoteDialog from "./NoteDialog";
 import CensoredText from "./CensoredText";
 import { TextNote } from "@/models/TextNote";
+import { Tag } from "@/models/Tag";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "./ui/menu";
 import { toast } from "react-toastify";
 import LinkifyModule from "react-linkify";
@@ -27,11 +30,15 @@ import { HiOutlineDotsVertical } from "react-icons/hi";
 
 interface NoteItemProps {
   note: TextNote;
+  tags?: Tag[];
+  selectedTagIds?: string[];
+  onTagClick?: (tagId: string) => void;
+  onCreateTag?: (name: string, color: string) => Promise<Tag | null>;
   handleDeleteNote: (docId: string) => Promise<void>;
   handleUpdateNote: (
     docId: string,
-    values: { text: string; title: string }
-  ) => Promise<void>;
+    values: { text: string; title: string; tags?: string[] }
+  ) => Promise<boolean | void>;
 }
 
 const renderLinks = (href: string, text: string, key: number) => (
@@ -55,6 +62,10 @@ const renderLinks = (href: string, text: string, key: number) => (
 
 const NoteItem: React.FC<NoteItemProps> = ({
   note,
+  tags = [],
+  selectedTagIds = [],
+  onTagClick,
+  onCreateTag,
   handleDeleteNote,
   handleUpdateNote,
 }) => {
@@ -153,7 +164,9 @@ const NoteItem: React.FC<NoteItemProps> = ({
               open={isEditDialogOpen}
               onOpenChange={setIsEditDialogOpen}
               onSave={(values) => handleUpdateNote(note.id, values)}
-              initialValues={{ title: note.title, text: note.text }}
+              initialValues={{ title: note.title, text: note.text, tags: note.tags || [] }}
+              availableTags={tags}
+              onCreateTag={onCreateTag}
               title="Edit Note"
             />
 
@@ -177,6 +190,51 @@ const NoteItem: React.FC<NoteItemProps> = ({
             <Linkify componentDecorator={renderLinks}>{note.text}</Linkify>
           </Text>
         </CensoredText>
+
+        {note.tags && note.tags.length > 0 && (
+          <Flex wrap="wrap" gap={1} w="100%" pt={1}>
+            {note.tags
+              .map((id) => tags.find((t) => t.id === id))
+              .filter((t): t is Tag => !!t)
+              .map((tag) => {
+                const isSelected = selectedTagIds.includes(tag.id);
+                return onTagClick ? (
+                  <Badge
+                    key={tag.id}
+                    asChild
+                    size="xs"
+                    px={1.5}
+                    borderRadius="full"
+                    cursor="pointer"
+                    variant={isSelected ? "solid" : "subtle"}
+                    style={{
+                      backgroundColor: isSelected ? tag.color || "#3182ce" : undefined,
+                      color: isSelected ? "#fff" : tag.color || "#3182ce",
+                    }}
+                    onClick={() => onTagClick(tag.id)}
+                  >
+                    <button type="button" aria-pressed={isSelected}>
+                      {tag.name}
+                    </button>
+                  </Badge>
+                ) : (
+                  <Badge
+                    key={tag.id}
+                    size="xs"
+                    px={1.5}
+                    borderRadius="full"
+                    variant={isSelected ? "solid" : "subtle"}
+                    style={{
+                      backgroundColor: isSelected ? tag.color || "#3182ce" : undefined,
+                      color: isSelected ? "#fff" : tag.color || "#3182ce",
+                    }}
+                  >
+                    {tag.name}
+                  </Badge>
+                );
+              })}
+          </Flex>
+        )}
       </VStack>
     </GridItem>
   );

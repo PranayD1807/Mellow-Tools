@@ -1,19 +1,28 @@
 import React from "react";
 import { Grid } from "@chakra-ui/react";
 import { TextNote } from "@/models/TextNote";
+import { Tag } from "@/models/Tag";
 import NoteItem from "./NoteItem";
 
 interface NotesGridProps {
   notes: TextNote[];
+  tags?: Tag[];
+  selectedTagIds?: string[];
+  onTagClick?: (tagId: string) => void;
+  onCreateTag?: (name: string, color: string) => Promise<Tag | null>;
   handleDeleteNote: (docId: string) => Promise<void>;
   handleUpdateNote: (
     docId: string,
-    values: { text: string; title: string }
-  ) => Promise<void>;
+    values: { text: string; title: string; tags?: string[] }
+  ) => Promise<boolean | void>;
 }
 
 const NotesGrid: React.FC<NotesGridProps> = ({
   notes,
+  tags = [],
+  selectedTagIds = [],
+  onTagClick,
+  onCreateTag,
   handleDeleteNote,
   handleUpdateNote,
 }) => {
@@ -32,6 +41,10 @@ const NotesGrid: React.FC<NotesGridProps> = ({
         <NoteItem
           key={note.id}
           note={note}
+          tags={tags}
+          selectedTagIds={selectedTagIds}
+          onTagClick={onTagClick}
+          onCreateTag={onCreateTag}
           handleDeleteNote={handleDeleteNote}
           handleUpdateNote={handleUpdateNote}
         />
