@@ -176,7 +176,15 @@ const BookmarksGrid: React.FC<BookmarksGridProps> = ({
                 right="0px"
                 top="0px"
                 m="4px"
-                opacity={0}
+                zIndex={1}
+                opacity={{ base: 1, md: 0 }}
+                _focusVisible={{ opacity: 1 }}
+                _expanded={{ opacity: 1 }}
+                css={{
+                  "@media (hover: none)": {
+                    opacity: 1,
+                  },
+                }}
                 transition="opacity 0.2s ease-in-out"
               >
                 <HiOutlineDotsVertical />

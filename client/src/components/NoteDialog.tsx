@@ -157,6 +157,7 @@ const NoteDialog: React.FC<NoteDialogProps> = ({
                       onChange={(nextTags) => setFieldValue("tags", nextTags)}
                       onCreateTag={onCreateTag}
                       disabled={isSubmitting}
+                      dropdownPlacement="top"
                       onCreatingChange={(creating) =>
                         setPendingTagCreations((count) => count + (creating ? 1 : -1))
                       }
