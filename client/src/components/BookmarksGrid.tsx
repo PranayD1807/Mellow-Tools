@@ -181,7 +181,7 @@ const BookmarksGrid: React.FC<BookmarksGridProps> = ({
                 _focusVisible={{ opacity: 1 }}
                 _expanded={{ opacity: 1 }}
                 css={{
-                  "@media (hover: none)": {
+                  "@media (hover: none), (any-pointer: coarse)": {
                     opacity: 1,
                   },
                 }}
