@@ -225,4 +225,18 @@ describe("Bookmarks page", () => {
     });
     expect(screen.queryByText("Untagged")).not.toBeInTheDocument();
   });
+
+  it("keeps the more options button visible on mobile (base) viewports", async () => {
+    vi.spyOn(tagsApi, "getAll").mockResolvedValue({ status: "success", data: [] });
+    vi.spyOn(bookmarkApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [makeBookmark("b-1", "MDN", "https://developer.mozilla.org")],
+    });
+
+    renderWithProviders(<Bookmarks />, { preloadedUser: defaultLoggedInUser });
+
+    const menuButton = await screen.findByRole("button", { name: "Open menu" });
+    expect(menuButton).toBeVisible();
+    expect(window.getComputedStyle(menuButton).opacity).not.toBe("0");
+  });
 });

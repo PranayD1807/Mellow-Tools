@@ -12,6 +12,7 @@ interface TagPickerFieldProps {
   onCreateTag?: (name: string, color: string) => Promise<Tag | null>;
   disabled?: boolean;
   onCreatingChange?: (creating: boolean) => void;
+  dropdownPlacement?: "top" | "bottom";
 }
 
 const TagPickerField: React.FC<TagPickerFieldProps> = ({
@@ -21,6 +22,7 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
   onCreateTag,
   disabled = false,
   onCreatingChange,
+  dropdownPlacement = "bottom",
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [newColor, setNewColor] = useState("#3182ce");
@@ -151,7 +153,14 @@ const TagPickerField: React.FC<TagPickerFieldProps> = ({
             borderRadius="md"
             p={2}
             bg="bg.panel"
-            shadow="sm"
+            shadow="md"
+            position="absolute"
+            left={0}
+            right={0}
+            zIndex={20}
+            {...(dropdownPlacement === "top"
+              ? { bottom: "100%", mb: 1 }
+              : { top: "100%", mt: 1 })}
           >
             {filteredTags.length > 0 ? (
               <Flex wrap="wrap" gap={1.5}>

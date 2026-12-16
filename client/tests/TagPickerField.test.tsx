@@ -106,4 +106,44 @@ describe("TagPickerField", () => {
       expect(onCreatingChange).toHaveBeenCalledWith(false);
     });
   });
+
+  it("renders dropdown as an overlay and allows saving in a single click after selecting a tag", async () => {
+    const user = userEvent.setup();
+    const availableTags = [makeTag("t-1", "Work"), makeTag("t-2", "Study")];
+    const onChange = vi.fn();
+    const onSave = vi.fn();
+
+    renderWithProviders(
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSave();
+        }}
+      >
+        <TagPickerField
+          availableTags={availableTags}
+          selectedTagIds={[]}
+          onChange={onChange}
+          dropdownPlacement="top"
+        />
+        <button type="submit">Save</button>
+      </form>
+    );
+
+    const input = screen.getByPlaceholderText("Search tags...");
+    await user.click(input);
+
+    const tagButton = screen.getByRole("button", { name: "+ Work" });
+    const dropdownContainer = tagButton.closest("div.chakra-stack");
+    expect(dropdownContainer).not.toBeNull();
+    expect(window.getComputedStyle(dropdownContainer!).position).toBe("absolute");
+
+    await user.click(tagButton);
+    expect(onChange).toHaveBeenCalledWith(["t-1"]);
+
+    // Clicking Save once immediately submits without requiring a second click
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "+ Study" })).not.toBeInTheDocument();
+  });
 });
