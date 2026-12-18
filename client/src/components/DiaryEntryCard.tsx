@@ -9,10 +9,11 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import { MdDelete, MdEdit } from "react-icons/md";
+import { MdDelete, MdEdit, MdVisibility, MdVisibilityOff } from "react-icons/md";
 import { DiaryEntry } from "@/models/DiaryEntry";
 import { Tag } from "@/models/Tag";
 import { formatDiaryDate } from "@/helper/date.helper";
+import CensoredText from "./CensoredText";
 import DeleteConfirmationDialog from "./DeleteConfirmationDialog";
 import DiaryEntryDialog, { DiaryEntryFormValues } from "./DiaryEntryDialog";
 
@@ -37,6 +38,7 @@ const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
 }) => {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [revealed, setRevealed] = useState(false);
 
   const entryTags = (entry.tags || [])
     .map((id) => tags.find((t) => t.id === id))
@@ -74,6 +76,14 @@ const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
             </VStack>
             <HStack gap={1} flexShrink={0}>
               <IconButton
+                aria-label={revealed ? "Hide text" : "Reveal text"}
+                variant="outline"
+                size="xs"
+                onClick={() => setRevealed((prev) => !prev)}
+              >
+                {revealed ? <MdVisibilityOff /> : <MdVisibility />}
+              </IconButton>
+              <IconButton
                 aria-label="Edit entry"
                 variant="outline"
                 size="xs"
@@ -95,14 +105,16 @@ const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
 
           <Separator />
 
-          <Text
-            fontSize="sm"
-            whiteSpace="pre-wrap"
-            lineClamp={5}
-            wordBreak="break-word"
-          >
-            {entry.content}
-          </Text>
+          <CensoredText revealed={revealed}>
+            <Text
+              fontSize="sm"
+              whiteSpace="pre-wrap"
+              lineClamp={5}
+              wordBreak="break-word"
+            >
+              {entry.content}
+            </Text>
+          </CensoredText>
         </VStack>
 
         {entryTags.length > 0 && (

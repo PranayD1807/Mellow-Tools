@@ -105,6 +105,9 @@ if (!globalThis.IntersectionObserver) {
 
 // Mock scrollTo and scrollIntoView for jsdom
 window.scrollTo = vi.fn();
+if (!Element.prototype.scrollTo) {
+  Element.prototype.scrollTo = vi.fn();
+}
 if (!Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = vi.fn();
 }
