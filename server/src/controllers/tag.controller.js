@@ -3,6 +3,7 @@ import tagModel from "../models/tag.model.js";
 import bookmarkModel from "../models/bookmark.model.js";
 import noteModel from "../models/note.model.js";
 import textTemplateModel from "../models/textTemplate.model.js";
+import diaryModel from "../models/diary.model.js";
 import catchAsync from "../utils/catchAsync.js";
 import AppError from "../utils/appError.js";
 
@@ -47,6 +48,7 @@ export const deleteTag = catchAsync(async (req, res, next) => {
         bookmarkModel.updateMany({ user: req.user.id, tags: doc._id }, { $pull: { tags: doc._id } }),
         noteModel.updateMany({ user: req.user.id, tags: doc._id }, { $pull: { tags: doc._id } }),
         textTemplateModel.updateMany({ user: req.user.id, tags: doc._id }, { $pull: { tags: doc._id } }),
+        diaryModel.updateMany({ user: req.user.id, tags: doc._id }, { $pull: { tags: doc._id } }),
     ]);
 
     await tagModel.deleteOne({ _id: doc._id, user: req.user.id });

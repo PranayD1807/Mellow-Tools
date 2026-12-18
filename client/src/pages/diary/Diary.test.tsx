@@ -1,0 +1,208 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import Diary from "./Diary";
+import diaryApi from "@/api/modules/diary.api";
+import tagsApi from "@/api/modules/tags.api";
+import { DiaryEntry } from "@/models/DiaryEntry";
+import { Tag } from "@/models/Tag";
+import { defaultLoggedInUser, renderWithProviders } from "@/test/testUtils";
+
+vi.mock("react-toastify", () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+  },
+}));
+
+const makeTag = (id: string, name: string, color = "#3182ce"): Tag =>
+  Object.assign(new Tag(), {
+    id,
+    name,
+    color,
+    user: "u1",
+    createdAt: "2026-12-01T00:00:00.000Z",
+    updatedAt: "2026-12-01T00:00:00.000Z",
+  });
+
+const makeEntry = (overrides: Partial<DiaryEntry>): DiaryEntry =>
+  Object.assign(new DiaryEntry(), {
+    id: "e1",
+    title: "Morning Reflection",
+    content: "Felt productive today.",
+    tags: [],
+    entryDate: "2026-12-16T00:00:00.000Z",
+    user: "u1",
+    createdAt: "2026-12-16T00:00:00.000Z",
+    updatedAt: "2026-12-16T00:00:00.000Z",
+    ...overrides,
+  });
+
+describe("Diary page", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("fetches and renders diary entries, supports tag chip filtering and creating a new entry", async () => {
+    const tag1 = makeTag("t1", "Gratitude", "#38a169");
+    const entry1 = makeEntry({
+      id: "e1",
+      title: "Morning Reflection",
+      content: "Felt productive today.",
+      tags: ["t1"],
+    });
+    const entry2 = makeEntry({
+      id: "e2",
+      title: "Evening Walk",
+      content: "Quiet evening.",
+      tags: [],
+    });
+
+    vi.spyOn(tagsApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [tag1],
+      totalPages: 1,
+      totalResults: 1,
+      results: 1,
+      page: 1,
+      limit: 100,
+    });
+
+    const getAllSpy = vi.spyOn(diaryApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [entry1, entry2],
+      totalPages: 1,
+      totalResults: 2,
+      results: 2,
+      page: 1,
+      limit: 20,
+    });
+
+    const createSpy = vi.spyOn(diaryApi, "create").mockResolvedValue({
+      status: "success",
+      data: makeEntry({
+        id: "e3",
+        title: "New Journal",
+        content: "Just wrote this.",
+      }),
+    });
+
+    renderWithProviders(<Diary />, {
+      route: "/diary",
+      preloadedUser: defaultLoggedInUser,
+    });
+
+    expect(await screen.findByText("Morning Reflection")).toBeInTheDocument();
+    expect(screen.getByText("Evening Walk")).toBeInTheDocument();
+    expect(screen.getByText("Gratitude")).toBeInTheDocument();
+
+    // Click tag chip to toggle tag filter
+    fireEvent.click(screen.getByText("Gratitude"));
+    await waitFor(() => {
+      expect(getAllSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ tags: ["t1"] }),
+        expect.any(AbortSignal)
+      );
+    });
+
+    // Clear filter
+    fireEvent.click(screen.getByRole("button", { name: /clear all filters/i }));
+
+    // Open New Entry dialog and save
+    fireEvent.click(screen.getByRole("button", { name: /new entry/i }));
+    const titleInput = await screen.findByPlaceholderText(/give this day a title/i);
+    fireEvent.change(titleInput, {
+      target: { value: "New Journal" },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/write your thoughts/i), {
+      target: { value: "Just wrote this." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
+
+    await waitFor(() => {
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "New Journal",
+          content: "Just wrote this.",
+        })
+      );
+    });
+  });
+
+  it("switches to Calendar View, renders calendar indicators, and opens New Entry pre-filled with clicked date", async () => {
+    const tag1 = makeTag("t1", "Mood", "#805ad5");
+    vi.spyOn(tagsApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [tag1],
+      totalPages: 1,
+      totalResults: 1,
+      results: 1,
+      page: 1,
+      limit: 100,
+    });
+
+    const getAllSpy = vi.spyOn(diaryApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [],
+      totalPages: 1,
+      totalResults: 0,
+      results: 0,
+      page: 1,
+      limit: 20,
+    });
+
+    const today = new Date();
+    const y = today.getFullYear();
+    const m = String(today.getMonth() + 1).padStart(2, "0");
+    const targetDate = `${y}-${m}-15`;
+
+    const calendarSpy = vi.spyOn(diaryApi, "getCalendar").mockResolvedValue({
+      status: "success",
+      data: [{ date: targetDate, count: 2, tagIds: ["t1"] }],
+    });
+
+    renderWithProviders(<Diary />, {
+      route: "/diary",
+      preloadedUser: defaultLoggedInUser,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /calendar/i }));
+
+    await waitFor(() => {
+      expect(calendarSpy).toHaveBeenCalled();
+    });
+
+    // Toggle Whole Month scope in side panel
+    fireEvent.click(screen.getByRole("button", { name: /whole month/i }));
+    await waitFor(() => {
+      expect(getAllSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          dateFrom: `${y}-${m}-01`,
+        }),
+        expect.any(AbortSignal)
+      );
+    });
+
+    const dayCell = await screen.findByTestId(`calendar-day-${targetDate}`);
+    expect(dayCell).toHaveTextContent("15");
+    expect(dayCell).toHaveTextContent("2");
+
+    fireEvent.click(dayCell);
+
+    const shortLabel = new Date(`${targetDate}T00:00:00.000Z`).toLocaleDateString(
+      "en-US",
+      { timeZone: "UTC", month: "short", day: "numeric" }
+    );
+    const quickAddBtn = await screen.findByRole("button", {
+      name: new RegExp(`new entry · ${shortLabel}`, "i"),
+    });
+    fireEvent.click(quickAddBtn);
+
+    await waitFor(() => {
+      const dateInput = document.querySelector(
+        'input[name="entryDate"]'
+      ) as HTMLInputElement;
+      expect(dateInput?.value).toBe(targetDate);
+    });
+  });
+});

@@ -12,13 +12,14 @@ const VIEWPORT = { width: 1440, height: 900 };
 const OUTPUT_DIR = path.join(__dirname, '../client/public');
 
 const CREDENTIALS = {
-  email: 'test@test.com',
+  email: 'admin@mellow.test',
   password: 'User@1234'
 };
 
 const ROUTES = [
   { path: '/job-tracker', output: 'job-tracker-preview.png', delay: 3000 },
   { path: '/notes', output: 'notes-preview.png', delay: 2000 },
+  { path: '/diary', output: 'diary-preview.png', delay: 2000 },
   { path: '/bookmarks', output: 'bookmarks-preview.png', delay: 2000 },
   { path: '/text-templates', output: 'text-templates-preview.png', delay: 8000 },
 ];
@@ -115,11 +116,11 @@ const wrapInBrowserFrame = async (page, imgBuffer) => {
   await page.type('input[name="password"]', CREDENTIALS.password);
 
   await Promise.all([
-    page.waitForNavigation({ waitUntil: 'networkidle0' }),
-    page.keyboard.press('Enter'),
+    page.waitForFunction(() => window.location.pathname.includes('/dashboard'), { timeout: 15000 }),
+    page.click('button[type="submit"]'),
   ]);
-
-  console.log('Login successful');
+  await new Promise(r => setTimeout(r, 1500));
+  console.log('Login successful, URL:', page.url());
 
   for (const route of ROUTES) {
     console.log(`Navigating to ${route.path}...`);
@@ -151,6 +152,20 @@ const wrapInBrowserFrame = async (page, imgBuffer) => {
         if (!clicked) console.log("No suitable template link found.");
       } catch (e) {
         console.log("Could not navigate to template detail.", e.message);
+      }
+    } else if (route.path === '/diary') {
+      await page.goto(`${BASE_URL}${route.path}`, { waitUntil: 'networkidle0' });
+      try {
+        const calendarBtn = await page.evaluateHandle(() =>
+          Array.from(document.querySelectorAll('button')).find((b) =>
+            b.textContent?.includes('Calendar')
+          )
+        );
+        if (calendarBtn && calendarBtn.asElement()) {
+          await calendarBtn.asElement().click();
+        }
+      } catch (e) {
+        console.log("Could not switch to calendar view:", e.message);
       }
     } else {
       await page.goto(`${BASE_URL}${route.path}`, { waitUntil: 'networkidle0' });

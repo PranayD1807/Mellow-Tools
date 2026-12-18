@@ -32,6 +32,13 @@ const toolList: Tool[] = [
     endpoint: "/bookmarks",
     icon: "/bookmark-logo.png",
   },
+  {
+    id: "diary",
+    label: "Diary",
+    description: "Reflect Daily with Encrypted Journaling and Calendar Views.",
+    endpoint: "/diary",
+    icon: "/diary-logo.png",
+  },
 ];
 
 const Dashboard = () => {

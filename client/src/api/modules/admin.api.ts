@@ -14,6 +14,7 @@ export interface AdminStatsResponse {
     templatesCount: number;
     notesCount: number;
     bookmarksCount: number;
+    diaryEntriesCount: number;
     jobsCount: number;
     jobsApplied: number;
     jobsInterviewing: number;
@@ -28,6 +29,8 @@ export interface AdminStatsResponse {
         notesUpdated: number;
         bookmarksCreated: number;
         bookmarksUpdated: number;
+        diaryEntriesCreated: number;
+        diaryEntriesUpdated: number;
         jobsCreated: number;
         jobsUpdated: number;
     }[];

@@ -102,12 +102,12 @@ export function getOne(Model, popOptions, preFilter = {}) {
     });
 }
 
-export function getAll(Model, preFilter = {}, searchableFields = []) {
+export function getAll(Model, preFilter = {}, searchableFields = [], options = {}) {
     return catchAsync(async (req, res, _next) => {
         const features = new APIFeatures(Model.find(preFilter), req.query, Object.keys(preFilter))
             .search(searchableFields)
             .filter()
-            .sort()
+            .sort(options.defaultSort)
             .limitFields();
 
         // Get total count for pagination

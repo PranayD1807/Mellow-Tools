@@ -72,6 +72,7 @@ describe("AdminPanel page", () => {
       templatesCount: 18,
       notesCount: 64,
       bookmarksCount: 30,
+      diaryEntriesCount: 22,
       jobsCount: 15,
       jobsApplied: 7,
       jobsInterviewing: 4,
@@ -87,6 +88,8 @@ describe("AdminPanel page", () => {
           notesUpdated: 2,
           bookmarksCreated: 5,
           bookmarksUpdated: 1,
+          diaryEntriesCreated: 6,
+          diaryEntriesUpdated: 2,
           jobsCreated: 3,
           jobsUpdated: 1,
         },
@@ -122,7 +125,10 @@ describe("AdminPanel page", () => {
     expect(await screen.findByText("Admin Dashboard")).toBeInTheDocument();
     expect(screen.getByText("Total Users")).toBeInTheDocument();
     expect(screen.getByText("42")).toBeInTheDocument();
+    expect(screen.getByText("Diary Entries")).toBeInTheDocument();
+    expect(screen.getByText("22")).toBeInTheDocument();
     expect(screen.getByText("Monthly New Registrations")).toBeInTheDocument();
+    expect(screen.getByText("Diary Activity")).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText("Love the E2E encryption!")).toBeInTheDocument();

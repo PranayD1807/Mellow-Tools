@@ -1,0 +1,162 @@
+import { useState } from "react";
+import {
+  Badge,
+  Box,
+  Flex,
+  HStack,
+  IconButton,
+  Separator,
+  Text,
+  VStack,
+} from "@chakra-ui/react";
+import { MdDelete, MdEdit } from "react-icons/md";
+import { DiaryEntry } from "@/models/DiaryEntry";
+import { Tag } from "@/models/Tag";
+import { formatDiaryDate } from "@/helper/date.helper";
+import DeleteConfirmationDialog from "./DeleteConfirmationDialog";
+import DiaryEntryDialog, { DiaryEntryFormValues } from "./DiaryEntryDialog";
+
+interface DiaryEntryCardProps {
+  entry: DiaryEntry;
+  tags?: Tag[];
+  selectedTagIds?: string[];
+  onTagClick?: (tagId: string) => void;
+  onCreateTag?: (name: string, color: string) => Promise<Tag | null>;
+  onUpdate: (id: string, values: DiaryEntryFormValues) => Promise<boolean | void>;
+  onDelete: (id: string) => Promise<void>;
+}
+
+const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
+  entry,
+  tags = [],
+  selectedTagIds = [],
+  onTagClick,
+  onCreateTag,
+  onUpdate,
+  onDelete,
+}) => {
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+
+  const entryTags = (entry.tags || [])
+    .map((id) => tags.find((t) => t.id === id))
+    .filter((t): t is Tag => !!t);
+
+  const accentColor = entryTags[0]?.color || "gray.400";
+
+  return (
+    <Box
+      minW={0}
+      flexShrink={0}
+      borderWidth="1px"
+      borderColor={{ base: "gray.200", _dark: "whiteAlpha.200" }}
+      borderLeftWidth="4px"
+      borderLeftColor={accentColor}
+      borderRadius="xl"
+      boxShadow="sm"
+      p={4}
+      bg="bg.panel"
+      transition="all 0.2s ease"
+      _hover={{ transform: "translateY(-2px)", boxShadow: "md" }}
+    >
+      <VStack alignItems="stretch" gap={3} h="100%" justifyContent="space-between">
+        <VStack alignItems="stretch" gap={2}>
+          <HStack justifyContent="space-between" alignItems="start" gap={2}>
+            <VStack alignItems="start" gap={0} minW={0}>
+              <Text fontSize="xs" fontWeight="semibold" color="fg.muted">
+                {formatDiaryDate(entry.entryDate)}
+              </Text>
+              {entry.title && (
+                <Text fontSize={{ base: "md", lg: "lg" }} fontWeight="bold" lineClamp={1}>
+                  {entry.title}
+                </Text>
+              )}
+            </VStack>
+            <HStack gap={1} flexShrink={0}>
+              <IconButton
+                aria-label="Edit entry"
+                variant="outline"
+                size="xs"
+                onClick={() => setIsEditOpen(true)}
+              >
+                <MdEdit />
+              </IconButton>
+              <IconButton
+                aria-label="Delete entry"
+                variant="outline"
+                size="xs"
+                colorPalette="red"
+                onClick={() => setIsDeleteOpen(true)}
+              >
+                <MdDelete />
+              </IconButton>
+            </HStack>
+          </HStack>
+
+          <Separator />
+
+          <Text
+            fontSize="sm"
+            whiteSpace="pre-wrap"
+            lineClamp={5}
+            wordBreak="break-word"
+          >
+            {entry.content}
+          </Text>
+        </VStack>
+
+        {entryTags.length > 0 && (
+          <Flex wrap="wrap" gap={1.5} pt={1}>
+            {entryTags.map((tag) => {
+              const isActive = selectedTagIds.includes(tag.id);
+              return (
+                <Badge
+                  key={tag.id}
+                  size="sm"
+                  borderRadius="full"
+                  px={2.5}
+                  cursor={onTagClick ? "pointer" : "default"}
+                  onClick={() => onTagClick?.(tag.id)}
+                  style={{
+                    backgroundColor: isActive ? tag.color : `${tag.color}22`,
+                    color: isActive ? "#ffffff" : tag.color,
+                    border: `1px solid ${tag.color}`,
+                  }}
+                >
+                  {tag.name}
+                </Badge>
+              );
+            })}
+          </Flex>
+        )}
+      </VStack>
+
+      <DiaryEntryDialog
+        open={isEditOpen}
+        onOpenChange={setIsEditOpen}
+        title="Edit Diary Entry"
+        initialValues={{
+          entryDate: entry.entryDate,
+          title: entry.title || "",
+          content: entry.content,
+          tags: entry.tags || [],
+        }}
+        availableTags={tags}
+        onCreateTag={onCreateTag}
+        onSave={(values) => onUpdate(entry.id, values)}
+      />
+
+      <DeleteConfirmationDialog
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        onDelete={async () => {
+          await onDelete(entry.id);
+          setIsDeleteOpen(false);
+        }}
+        itemName={entry.title || "this diary entry"}
+      />
+    </Box>
+  );
+};
+
+export default DiaryEntryCard;

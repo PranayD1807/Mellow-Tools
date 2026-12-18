@@ -15,6 +15,7 @@ import { RootState } from "./store/store";
 import NotFound from "./pages/NotFound";
 import TextTemplates from "./pages/text-template/TextTemplates";
 import Notes from "./pages/note/Notes";
+import Diary from "./pages/diary/Diary";
 import CreateTextTemplate from "./pages/text-template/CreateTextTemplate";
 import UpdateTextTemplate from "./pages/text-template/UpdateTextTemplate";
 import UseTextTemplate from "./pages/text-template/UseTextTemplate";
@@ -88,6 +89,7 @@ const router = createBrowserRouter(
         />
       </Route>
       <Route path="notes" element={<ProtectedRoute component={<Notes />} />} />
+      <Route path="diary" element={<ProtectedRoute component={<Diary />} />} />
       <Route path="tags" element={<ProtectedRoute component={<Tags />} />} />
       <Route
         path="bookmarks"

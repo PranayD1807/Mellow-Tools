@@ -7,6 +7,7 @@ import noteModel from '../src/models/note.model.js';
 import textTemplateModel from '../src/models/textTemplate.model.js';
 import bookmarkModel from '../src/models/bookmark.model.js';
 import jobApplicationModel from '../src/models/jobApplication.model.js';
+import diaryModel from '../src/models/diary.model.js';
 
 describe('Admin Endpoints & Active Users Tracking', () => {
     const testAdmin = {
@@ -96,6 +97,10 @@ describe('Admin Endpoints & Active Users Tracking', () => {
             const job = new jobApplicationModel({ user: adminUserId, company: 'Google', role: 'Developer', location: 'Remote', status: 'Interviewing' });
             await job.save();
 
+            // Seed a diary entry
+            const diary = new diaryModel({ user: adminUserId, title: 'Diary Title', content: 'Diary Content' });
+            await diary.save();
+
             // Enable 2FA on admin auth
             await authModel.findOneAndUpdate({ user: adminUserId }, { isTwoFactorEnabled: true, encryptionStatus: 'ENCRYPTED' });
 
@@ -110,6 +115,7 @@ describe('Admin Endpoints & Active Users Tracking', () => {
             expect(res.body.notesCount).toBeGreaterThanOrEqual(1);
             expect(res.body.templatesCount).toBeGreaterThanOrEqual(1);
             expect(res.body.bookmarksCount).toBeGreaterThanOrEqual(1);
+            expect(res.body.diaryEntriesCount).toBeGreaterThanOrEqual(1);
             expect(res.body.jobsCount).toBeGreaterThanOrEqual(1);
             expect(res.body.jobsInterviewing).toBeGreaterThanOrEqual(1);
             expect(res.body.monthlyActivity.length).toBeGreaterThanOrEqual(3); // current month, 1 month ago, 2 months ago
@@ -121,6 +127,7 @@ describe('Admin Endpoints & Active Users Tracking', () => {
             const spyNote = jest.spyOn(noteModel, 'aggregate').mockResolvedValue([]);
             const spyTemplate = jest.spyOn(textTemplateModel, 'aggregate').mockResolvedValue([]);
             const spyBookmark = jest.spyOn(bookmarkModel, 'aggregate').mockResolvedValue([]);
+            const spyDiary = jest.spyOn(diaryModel, 'aggregate').mockResolvedValue([]);
             const spyJob = jest.spyOn(jobApplicationModel, 'aggregate').mockResolvedValue([]);
 
             const res = await request(app)
@@ -138,6 +145,7 @@ describe('Admin Endpoints & Active Users Tracking', () => {
             spyNote.mockRestore();
             spyTemplate.mockRestore();
             spyBookmark.mockRestore();
+            spyDiary.mockRestore();
             spyJob.mockRestore();
         });
 
@@ -145,6 +153,10 @@ describe('Admin Endpoints & Active Users Tracking', () => {
             // Seed a note (this should only count as created)
             const note = new noteModel({ user: adminUserId, title: 'Note 1', text: 'Text 1' });
             await note.save();
+
+            // Seed a diary entry (this should only count as created)
+            const diary = new diaryModel({ user: adminUserId, title: 'Diary 1', content: 'Entry 1' });
+            await diary.save();
 
             // Fetch stats to see if updates is 0 and creations is 1
             const res1 = await request(app)
@@ -155,11 +167,17 @@ describe('Admin Endpoints & Active Users Tracking', () => {
             expect(currentMonth.notesCreated).toBeGreaterThanOrEqual(1);
             // Notes created just now should have updatedAt == createdAt, hence notesUpdated is 0
             expect(currentMonth.notesUpdated).toEqual(0);
+            expect(currentMonth.diaryEntriesCreated).toBeGreaterThanOrEqual(1);
+            expect(currentMonth.diaryEntriesUpdated).toEqual(0);
 
-            // Now update the note by manually setting a different updatedAt
+            // Now update the note and diary entry by manually setting a different updatedAt
             // Mongoose might use exactly the same ms resolution if we don't wait, but we can just use set to simulate
             await noteModel.collection.updateOne(
                 { _id: note._id },
+                { $set: { updatedAt: new Date(Date.now() + 1000) } }
+            );
+            await diaryModel.collection.updateOne(
+                { _id: diary._id },
                 { $set: { updatedAt: new Date(Date.now() + 1000) } }
             );
 
@@ -171,6 +189,8 @@ describe('Admin Endpoints & Active Users Tracking', () => {
             expect(currentMonth2.notesCreated).toEqual(currentMonth.notesCreated);
             // Now it should be recorded as an update
             expect(currentMonth2.notesUpdated).toBeGreaterThanOrEqual(1);
+            expect(currentMonth2.diaryEntriesCreated).toEqual(currentMonth.diaryEntriesCreated);
+            expect(currentMonth2.diaryEntriesUpdated).toBeGreaterThanOrEqual(1);
         });
     });
 

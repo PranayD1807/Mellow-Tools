@@ -43,7 +43,7 @@ class APIFeatures {
         return this;
     }
 
-    sort() {
+    sort(defaultSort = '-createdAt') {
         if (this.queryString.sort) {
             const sortBy = this.queryString.sort.split(',').join(' ');
 
@@ -54,7 +54,7 @@ class APIFeatures {
             const finalSort = sortBy.includes('createdAt') ? sortBy : `${sortBy} ${secondarySortKey}`;
             this.query = this.query.sort(finalSort);
         } else {
-            this.query = this.query.sort('-createdAt');
+            this.query = this.query.sort(defaultSort);
         }
         return this;
     }

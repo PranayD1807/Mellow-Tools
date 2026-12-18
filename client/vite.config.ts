@@ -18,6 +18,7 @@ export default defineConfig({
         "/text-templates",
         "/text-templates/create",
         "/notes",
+        "/diary",
         "/bookmarks",
         "/job-tracker",
       ],
