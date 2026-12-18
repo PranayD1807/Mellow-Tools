@@ -141,6 +141,9 @@ export function bulkUpdate(Model, preFilter = {}, options = {}) {
 
         // Validate each item shape
         for (const update of updates) {
+            if (!update || typeof update !== "object" || Array.isArray(update)) {
+                return next(new AppError("Each update must be an object with { id, data }", 400));
+            }
             if (!update.id || typeof update.id !== "string") {
                 return next(new AppError("Each update must have a non-empty string id", 400));
             }

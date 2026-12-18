@@ -451,6 +451,15 @@ describe("Diary Endpoints (/api/v1/diary)", () => {
                 });
 
             expect(nullContentRes.statusCode).toEqual(400);
+
+            const nullItemRes = await request(app)
+                .patch("/api/v1/diary/bulk-update")
+                .set("Authorization", `Bearer ${token}`)
+                .send({
+                    updates: [null],
+                });
+
+            expect(nullItemRes.statusCode).toEqual(400);
         });
     });
 });

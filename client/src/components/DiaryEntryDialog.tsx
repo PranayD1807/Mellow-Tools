@@ -1,4 +1,4 @@
-import { ReactNode, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { HStack, Input, Text, Textarea, VStack } from "@chakra-ui/react";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,10 +63,21 @@ const DiaryEntryDialog: React.FC<DiaryEntryDialogProps> = ({
   const creatingTag = pendingTagCreations > 0;
 
   const open = controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
-  const setOpen = (newOpen: boolean) => {
-    if (newOpen) {
+  const prevOpenRef = useRef(open);
+
+  useEffect(() => {
+    if (prevOpenRef.current !== open) {
       sessionRef.current += 1;
-    } else {
+      if (!open) {
+        setShowDiscardConfirm(false);
+      }
+      prevOpenRef.current = open;
+    }
+  }, [open]);
+
+  const setOpen = (newOpen: boolean) => {
+    sessionRef.current += 1;
+    if (!newOpen) {
       setShowDiscardConfirm(false);
     }
     if (setControlledOpen) {
@@ -161,6 +172,7 @@ const DiaryEntryDialog: React.FC<DiaryEntryDialogProps> = ({
                           as={Input}
                           name="entryDate"
                           type="date"
+                          disabled={isSubmitting}
                           value={values.entryDate}
                           onChange={handleChange}
                         />
@@ -171,6 +183,7 @@ const DiaryEntryDialog: React.FC<DiaryEntryDialogProps> = ({
                           as={Input}
                           name="title"
                           placeholder="Give this day a title..."
+                          disabled={isSubmitting}
                           value={values.title}
                           onChange={handleChange}
                         />
@@ -187,6 +200,7 @@ const DiaryEntryDialog: React.FC<DiaryEntryDialogProps> = ({
                           name="content"
                           placeholder="Write your thoughts..."
                           rows={6}
+                          disabled={isSubmitting}
                           value={values.content}
                           onChange={handleChange}
                         />
