@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useRef, useState } from "react";
 import { HStack, Input, Text, Textarea, VStack } from "@chakra-ui/react";
 import { Button } from "@/components/ui/button";
 import {
@@ -59,11 +59,14 @@ const DiaryEntryDialog: React.FC<DiaryEntryDialogProps> = ({
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [pendingTagCreations, setPendingTagCreations] = useState(0);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const sessionRef = useRef(0);
   const creatingTag = pendingTagCreations > 0;
 
   const open = controlledOpen !== undefined ? controlledOpen : uncontrolledOpen;
   const setOpen = (newOpen: boolean) => {
-    if (!newOpen) {
+    if (newOpen) {
+      sessionRef.current += 1;
+    } else {
       setShowDiscardConfirm(false);
     }
     if (setControlledOpen) {
@@ -90,6 +93,7 @@ const DiaryEntryDialog: React.FC<DiaryEntryDialogProps> = ({
         validate={validateForm}
         onSubmit={async (values, actions) => {
           if (creatingTag) return;
+          const submitSession = sessionRef.current;
           const includeTags =
             values.tags.length > 0 ||
             (initialValues.tags && initialValues.tags.length > 0);
@@ -99,7 +103,7 @@ const DiaryEntryDialog: React.FC<DiaryEntryDialogProps> = ({
             content: values.content,
             ...(includeTags ? { tags: values.tags } : {}),
           });
-          if (result !== false) {
+          if (result !== false && sessionRef.current === submitSession) {
             setOpen(false);
             actions.resetForm();
           }

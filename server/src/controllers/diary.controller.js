@@ -15,26 +15,36 @@ export const normalizeEntryDate = (value) => {
     if (value === undefined || value === null || value === "") return null;
 
     if (typeof value === "string") {
-        const ymdMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
-        if (ymdMatch) {
-            const year = Number(ymdMatch[1]);
-            const month = Number(ymdMatch[2]);
-            const day = Number(ymdMatch[3]);
+        const trimmed = value.trim();
+        const ymdPrefixMatch = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/.exec(trimmed);
+        if (ymdPrefixMatch) {
+            const year = Number(ymdPrefixMatch[1]);
+            const month = Number(ymdPrefixMatch[2]);
+            const day = Number(ymdPrefixMatch[3]);
+            if (year < 1000 || year > 9999) return null;
+
             const utcDate = new Date(Date.UTC(year, month - 1, day));
             if (
-                utcDate.getUTCFullYear() === year &&
-                utcDate.getUTCMonth() === month - 1 &&
-                utcDate.getUTCDate() === day
+                utcDate.getUTCFullYear() !== year ||
+                utcDate.getUTCMonth() !== month - 1 ||
+                utcDate.getUTCDate() !== day
             ) {
+                return null;
+            }
+            if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
                 return utcDate;
             }
-            return null;
+            const parsed = new Date(trimmed);
+            if (Number.isNaN(parsed.getTime())) return null;
+            return new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate()));
         }
     }
 
     const parsed = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(parsed.getTime())) return null;
-    return new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate()));
+    const year = parsed.getUTCFullYear();
+    if (year < 1000 || year > 9999) return null;
+    return new Date(Date.UTC(year, parsed.getUTCMonth(), parsed.getUTCDate()));
 };
 
 export const createDiaryEntry = (req, res, next) => {
@@ -80,12 +90,19 @@ export const deleteDiaryEntry = (req, res, next) => {
 export const bulkUpdateDiaryEntries = (req, res, next) => {
     if (Array.isArray(req.body?.updates)) {
         for (const update of req.body.updates) {
-            if (update?.data && Object.prototype.hasOwnProperty.call(update.data, "entryDate")) {
-                const normalized = normalizeEntryDate(update.data.entryDate);
-                if (!normalized) {
-                    return next(new AppError("Invalid entryDate in bulk update", 400));
+            if (update?.data && typeof update.data === "object" && !Array.isArray(update.data)) {
+                if (Object.prototype.hasOwnProperty.call(update.data, "content")) {
+                    if (typeof update.data.content !== "string" || update.data.content.trim().length === 0) {
+                        return next(new AppError("Diary content must be a non-empty string", 400));
+                    }
                 }
-                update.data.entryDate = normalized;
+                if (Object.prototype.hasOwnProperty.call(update.data, "entryDate")) {
+                    const normalized = normalizeEntryDate(update.data.entryDate);
+                    if (!normalized) {
+                        return next(new AppError("Invalid entryDate in bulk update", 400));
+                    }
+                    update.data.entryDate = normalized;
+                }
             }
         }
     }
@@ -96,7 +113,7 @@ export const getDiaryCalendar = catchAsync(async (req, res, next) => {
     const year = Number(req.query.year);
     const month = Number(req.query.month);
 
-    if (!Number.isInteger(year) || year < 1970 || year > 9999) {
+    if (!Number.isInteger(year) || year < 1000 || year > 9999) {
         return next(new AppError("Valid year query parameter (YYYY) is required", 400));
     }
     if (!Number.isInteger(month) || month < 1 || month > 12) {

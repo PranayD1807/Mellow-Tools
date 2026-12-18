@@ -98,6 +98,13 @@ describe("Diary Endpoints (/api/v1/diary)", () => {
 
             expect(badCreate.statusCode).toEqual(400);
 
+            const badIsoCreate = await request(app)
+                .post("/api/v1/diary")
+                .set("Authorization", `Bearer ${token}`)
+                .send({ content: "Bad ISO date", entryDate: "2026-02-30T00:00:00.000Z" });
+
+            expect(badIsoCreate.statusCode).toEqual(400);
+
             const created = await request(app)
                 .post("/api/v1/diary")
                 .set("Authorization", `Bearer ${token}`)
@@ -390,7 +397,21 @@ describe("Diary Endpoints (/api/v1/diary)", () => {
             expect(check1.body.data.entryDate).toEqual("2026-12-03T00:00:00.000Z");
         });
 
-        it("should reject invalid entryDate in bulk update", async () => {
+        it("should support pre-1970 years consistently in calendar summary", async () => {
+            await request(app)
+                .post("/api/v1/diary")
+                .set("Authorization", `Bearer ${token}`)
+                .send({ content: "1969 memory", entryDate: "1969-12-16" });
+
+            const res = await request(app)
+                .get("/api/v1/diary/calendar?year=1969&month=12")
+                .set("Authorization", `Bearer ${token}`);
+            expect(res.statusCode).toEqual(200);
+            expect(res.body.data).toHaveLength(1);
+            expect(res.body.data[0].date).toEqual("1969-12-16");
+        });
+
+        it("should reject invalid entryDate or null content in bulk update", async () => {
             const validId = new mongoose.Types.ObjectId().toHexString();
             const res = await request(app)
                 .patch("/api/v1/diary/bulk-update")
@@ -400,6 +421,15 @@ describe("Diary Endpoints (/api/v1/diary)", () => {
                 });
 
             expect(res.statusCode).toEqual(400);
+
+            const nullContentRes = await request(app)
+                .patch("/api/v1/diary/bulk-update")
+                .set("Authorization", `Bearer ${token}`)
+                .send({
+                    updates: [{ id: validId, data: { content: null } }],
+                });
+
+            expect(nullContentRes.statusCode).toEqual(400);
         });
     });
 });

@@ -17,8 +17,8 @@ import NoItems from "@/components/NoItems";
 import SearchingLoader from "@/components/SearchingLoader";
 import SEO from "@/components/SEO";
 import { Button } from "@/components/ui/button";
-import { getTodayDateKey, getUtcDateKey } from "@/helper/date.helper";
-import { matchesTagFilter, mergeTags } from "@/helper/tag.helper";
+import { getTodayDateKey } from "@/helper/date.helper";
+import { mergeTags } from "@/helper/tag.helper";
 import { useAvailableTags } from "@/hooks/useAvailableTags";
 import { useIterativeSearch } from "@/hooks/useIterativeSearch";
 import { DiaryEntry } from "@/models/DiaryEntry";
@@ -39,7 +39,7 @@ const Diary = () => {
   const [calendarSelectedDate, setCalendarSelectedDate] = useState<string | null>(null);
   const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
 
-  const { tags, setTags, tagLoadVersion } = useAvailableTags(isLoggedIn);
+  const { tags, setTags, tagLoadError, tagLoadVersion, retryTagLoad } = useAvailableTags(isLoggedIn);
 
   const tagMap = useMemo(() => new Map(tags.map((t) => [t.id, t])), [tags]);
 
@@ -81,7 +81,6 @@ const Diary = () => {
     refresh: refreshEntries,
     loading,
     isSearching,
-    isCurrentSearch,
     currentPage,
     hasMore,
     hasPrev,
@@ -127,18 +126,6 @@ const Diary = () => {
     );
   };
 
-  const matchesActiveFilters = useCallback(
-    (entry: DiaryEntry) => {
-      if (!matchesTagFilter(entry.tags, selectedTagIds)) return false;
-      const dateKey = getUtcDateKey(entry.entryDate);
-      if (dateFrom && dateKey < dateFrom) return false;
-      if (dateTo && dateKey > dateTo) return false;
-      if (searchTerm.trim() && !filterFunction(entry, searchTerm)) return false;
-      return true;
-    },
-    [selectedTagIds, dateFrom, dateTo, searchTerm, filterFunction]
-  );
-
   const handleCreateEntry = async (values: DiaryEntryFormValues): Promise<boolean> => {
     const res = await diaryApi.create(values);
     if (res.status === "error") {
@@ -146,11 +133,7 @@ const Diary = () => {
       return false;
     }
     if (res.data) {
-      if (isCurrentSearch() && matchesActiveFilters(res.data)) {
-        setEntries((prev) => [res.data!, ...prev]);
-      } else {
-        refreshEntries();
-      }
+      refreshEntries();
       setCalendarRefreshKey((k) => k + 1);
       toast.success("Diary entry added!");
       return true;
@@ -168,11 +151,7 @@ const Diary = () => {
       return false;
     }
     if (res.data) {
-      setEntries((prev) =>
-        prev
-          .map((item) => (item.id === id ? res.data! : item))
-          .filter((item) => matchesActiveFilters(item))
-      );
+      refreshEntries();
       setCalendarRefreshKey((k) => k + 1);
       toast.success("Diary entry updated!");
       return true;
@@ -180,15 +159,16 @@ const Diary = () => {
     return false;
   };
 
-  const handleDeleteEntry = async (id: string): Promise<void> => {
+  const handleDeleteEntry = async (id: string): Promise<boolean> => {
     const res = await diaryApi.delete(id);
     if (res.status === "error") {
       toast.error(res.err?.message || "Failed to delete diary entry");
-      return;
+      return false;
     }
-    setEntries((prev) => prev.filter((item) => item.id !== id));
+    refreshEntries();
     setCalendarRefreshKey((k) => k + 1);
     toast.success("Diary entry deleted!");
+    return true;
   };
 
   const handleClearAllFilters = () => {
@@ -271,10 +251,15 @@ const Diary = () => {
 
         <DiaryFiltersToolbar
           viewMode={viewMode}
-          onViewModeChange={setViewMode}
+          onViewModeChange={(mode) => {
+            setViewMode(mode);
+            if (mode === "list") {
+              setCalendarSelectedDate(null);
+            }
+          }}
           searchInput={searchInput}
           onSearchInputChange={setSearchInput}
-          onSearchSubmit={() => setSearchTerm(searchInput)}
+          onSearchSubmit={() => setSearchTerm(searchInput.trim())}
           tags={tags}
           selectedTagIds={selectedTagIds}
           onToggleTagFilter={handleToggleTagFilter}
@@ -290,6 +275,17 @@ const Diary = () => {
           onClearAllFilters={handleClearAllFilters}
           hasActiveFilters={hasActiveFilters}
         />
+
+        {isLoggedIn && tagLoadError && (
+          <HStack>
+            <Text role="alert" fontSize="sm" color="red.400">
+              Could not load tags. {tagLoadError}
+            </Text>
+            <Button size="sm" variant="outline" onClick={retryTagLoad}>
+              Retry tags
+            </Button>
+          </HStack>
+        )}
 
         {viewMode === "calendar" ? (
           <DiaryCalendarView

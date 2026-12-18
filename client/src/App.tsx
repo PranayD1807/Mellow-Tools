@@ -51,6 +51,11 @@ const ProtectedRoute = ({ component, hideBanner = false }: PrivateRouteProps) =>
   );
 };
 
+const DiarySessionGate = () => {
+  const isLoggedIn = useSelector((state: RootState) => state.user.isLoggedIn);
+  return isLoggedIn ? <Diary /> : null;
+};
+
 // router and routes
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -89,7 +94,7 @@ const router = createBrowserRouter(
         />
       </Route>
       <Route path="notes" element={<ProtectedRoute component={<Notes />} />} />
-      <Route path="diary" element={<ProtectedRoute component={<Diary />} />} />
+      <Route path="diary" element={<ProtectedRoute component={<DiarySessionGate />} />} />
       <Route path="tags" element={<ProtectedRoute component={<Tags />} />} />
       <Route
         path="bookmarks"

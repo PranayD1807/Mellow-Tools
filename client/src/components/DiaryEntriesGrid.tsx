@@ -11,7 +11,7 @@ interface DiaryEntriesGridProps {
   onTagClick?: (tagId: string) => void;
   onCreateTag?: (name: string, color: string) => Promise<Tag | null>;
   onUpdate: (id: string, values: DiaryEntryFormValues) => Promise<boolean | void>;
-  onDelete: (id: string) => Promise<void>;
+  onDelete: (id: string) => Promise<boolean | void>;
   currentPage: number;
   hasMore: boolean;
   hasPrev: boolean;

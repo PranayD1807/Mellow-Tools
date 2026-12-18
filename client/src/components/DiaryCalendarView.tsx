@@ -17,7 +17,7 @@ import { MdChevronLeft, MdChevronRight, MdToday } from "react-icons/md";
 import diaryApi from "@/api/modules/diary.api";
 import { DiaryCalendarDay, DiaryEntry } from "@/models/DiaryEntry";
 import { Tag } from "@/models/Tag";
-import { formatDiaryDate, getTodayDateKey } from "@/helper/date.helper";
+import { formatDiaryDate, getTodayDateKey, getUtcDateKey } from "@/helper/date.helper";
 import { Button } from "@/components/ui/button";
 import DiaryEntryCard from "./DiaryEntryCard";
 import { DiaryEntryFormValues } from "./DiaryEntryDialog";
@@ -47,7 +47,7 @@ interface DiaryCalendarViewProps {
   onTagClick: (tagId: string) => void;
   onCreateTag: (name: string, color: string) => Promise<Tag | null>;
   onUpdateEntry: (id: string, values: DiaryEntryFormValues) => Promise<boolean>;
-  onDeleteEntry: (id: string) => Promise<void>;
+  onDeleteEntry: (id: string) => Promise<boolean | void>;
   onSelectedDateChange?: (dateKey: string | null) => void;
   refreshKey: number;
 }
@@ -77,6 +77,7 @@ const DiaryCalendarView: React.FC<DiaryCalendarViewProps> = ({
   const [panelScope, setPanelScope] = useState<"day" | "month">("month");
   const [calendarDays, setCalendarDays] = useState<DiaryCalendarDay[]>([]);
   const [calendarLoading, setCalendarLoading] = useState(false);
+  const [calendarError, setCalendarError] = useState<string | null>(null);
   const [panelEntries, setPanelEntries] = useState<DiaryEntry[]>([]);
   const [panelLoading, setPanelLoading] = useState(false);
   const [localRefresh, setLocalRefresh] = useState(0);
@@ -88,24 +89,82 @@ const DiaryCalendarView: React.FC<DiaryCalendarViewProps> = ({
     [calendarDays]
   );
 
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
   useEffect(() => {
     const controller = new AbortController();
     const loadCalendar = async () => {
       setCalendarLoading(true);
+      setCalendarError(null);
+      setCalendarDays([]);
+
+      const q = searchTerm.trim().toLowerCase();
+      if (q) {
+        const mm = String(month).padStart(2, "0");
+        const lastDay = String(daysInMonth).padStart(2, "0");
+        const res = await diaryApi.getAll(
+          {
+            page: 1,
+            limit: 200,
+            sort: "-entryDate",
+            tags: selectedTagIds,
+            dateFrom: `${year}-${mm}-01`,
+            dateTo: `${year}-${mm}-${lastDay}`,
+          },
+          controller.signal
+        );
+        if (!controller.signal.aborted) {
+          if (res.status === "error") {
+            setCalendarError(res.err?.message || "Failed to load calendar");
+            setCalendarDays([]);
+          } else {
+            const grouped = new Map<string, { count: number; tagSet: Set<string> }>();
+            for (const entry of res.data || []) {
+              const matchesTag = (entry.tags || []).some((id) =>
+                tagMap.get(id)?.name?.toLowerCase().includes(q)
+              );
+              const matchesText =
+                (entry.title && entry.title.toLowerCase().includes(q)) ||
+                (entry.content && entry.content.toLowerCase().includes(q)) ||
+                matchesTag;
+              if (!matchesText) continue;
+              const dateKey = getUtcDateKey(entry.entryDate);
+              if (!dateKey) continue;
+              const bucket = grouped.get(dateKey) || { count: 0, tagSet: new Set<string>() };
+              bucket.count += 1;
+              (entry.tags || []).forEach((id) => bucket.tagSet.add(id));
+              grouped.set(dateKey, bucket);
+            }
+            setCalendarDays(
+              Array.from(grouped.entries()).map(([date, info]) => ({
+                date,
+                count: info.count,
+                tagIds: Array.from(info.tagSet),
+              }))
+            );
+          }
+          setCalendarLoading(false);
+        }
+        return;
+      }
+
       const res = await diaryApi.getCalendar(
         { year, month, tags: selectedTagIds },
         controller.signal
       );
       if (!controller.signal.aborted) {
-        setCalendarDays(res.status === "success" && res.data ? res.data : []);
+        if (res.status === "error") {
+          setCalendarError(res.err?.message || "Failed to load calendar");
+          setCalendarDays([]);
+        } else {
+          setCalendarDays(res.data || []);
+        }
         setCalendarLoading(false);
       }
     };
     loadCalendar();
     return () => controller.abort();
-  }, [year, month, selectedTagIds, refreshKey, localRefresh]);
-
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  }, [year, month, daysInMonth, selectedTagIds, searchTerm, tagMap, refreshKey, localRefresh]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -351,6 +410,11 @@ const DiaryCalendarView: React.FC<DiaryCalendarViewProps> = ({
         </Flex>
 
         {/* Weekday Headers */}
+        {calendarError && (
+          <Text role="alert" fontSize="xs" color="red.400" mb={2}>
+            {calendarError}
+          </Text>
+        )}
         <Grid templateColumns="repeat(7, 1fr)" gap={{ base: 1, sm: 2 }} mb={2}>
           {WEEKDAYS.map((day) => (
             <Text
@@ -602,8 +666,9 @@ const DiaryCalendarView: React.FC<DiaryCalendarViewProps> = ({
                     return ok;
                   }}
                   onDelete={async (id) => {
-                    await onDeleteEntry(id);
-                    setLocalRefresh((r) => r + 1);
+                    const ok = await onDeleteEntry(id);
+                    if (ok !== false) setLocalRefresh((r) => r + 1);
+                    return ok;
                   }}
                 />
               ))}

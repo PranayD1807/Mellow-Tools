@@ -119,16 +119,18 @@ export const getAdminStats = catchAsync(async (req, res) => {
     const sortedDatesList = Array.from(allDates).sort();
     const dates = [];
     if (sortedDatesList.length > 0) {
-        let startDate = new Date(sortedDatesList[0] + "-01");
-        let endDate = new Date();
-        for (let d = new Date(startDate); d <= endDate; d.setMonth(d.getMonth() + 1)) {
-            const year = d.getFullYear();
-            const month = String(d.getMonth() + 1).padStart(2, '0');
+        const [startYear, startMonth] = sortedDatesList[0].split("-").map(Number);
+        const startDate = new Date(Date.UTC(startYear, startMonth - 1, 1));
+        const now = new Date();
+        const endDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+        for (let d = new Date(startDate); d <= endDate; d.setUTCMonth(d.getUTCMonth() + 1)) {
+            const year = d.getUTCFullYear();
+            const month = String(d.getUTCMonth() + 1).padStart(2, '0');
             dates.push(`${year}-${month}`);
         }
     } else {
         const d = new Date();
-        dates.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+        dates.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
     }
 
     const monthlyActivity = dates.map(date => {

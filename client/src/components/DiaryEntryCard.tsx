@@ -23,7 +23,7 @@ interface DiaryEntryCardProps {
   onTagClick?: (tagId: string) => void;
   onCreateTag?: (name: string, color: string) => Promise<Tag | null>;
   onUpdate: (id: string, values: DiaryEntryFormValues) => Promise<boolean | void>;
-  onDelete: (id: string) => Promise<void>;
+  onDelete: (id: string) => Promise<boolean | void>;
 }
 
 const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
@@ -112,18 +112,28 @@ const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
               return (
                 <Badge
                   key={tag.id}
+                  asChild
                   size="sm"
                   borderRadius="full"
                   px={2.5}
                   cursor={onTagClick ? "pointer" : "default"}
-                  onClick={() => onTagClick?.(tag.id)}
                   style={{
                     backgroundColor: isActive ? tag.color : `${tag.color}22`,
                     color: isActive ? "#ffffff" : tag.color,
                     border: `1px solid ${tag.color}`,
                   }}
                 >
-                  {tag.name}
+                  {onTagClick ? (
+                    <button
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => onTagClick(tag.id)}
+                    >
+                      {tag.name}
+                    </button>
+                  ) : (
+                    <span>{tag.name}</span>
+                  )}
                 </Badge>
               );
             })}
@@ -150,8 +160,10 @@ const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
         open={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
         onDelete={async () => {
-          await onDelete(entry.id);
-          setIsDeleteOpen(false);
+          const result = await onDelete(entry.id);
+          if (result !== false) {
+            setIsDeleteOpen(false);
+          }
         }}
         itemName={entry.title || "this diary entry"}
       />

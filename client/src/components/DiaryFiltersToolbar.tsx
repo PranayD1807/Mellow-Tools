@@ -1,6 +1,7 @@
 import {
   Badge,
   Box,
+  chakra,
   Flex,
   HStack,
   IconButton,
@@ -265,10 +266,16 @@ const DiaryFiltersToolbar: React.FC<DiaryFiltersToolbarProps> = ({
         >
           <Flex wrap="wrap" gap={2.5} alignItems="center">
             <HStack gap={1.5}>
-              <Text fontSize="xs" fontWeight="medium" color="fg.muted">
+              <chakra.label
+                htmlFor="diary-date-from"
+                fontSize="xs"
+                fontWeight="medium"
+                color="fg.muted"
+              >
                 From
-              </Text>
+              </chakra.label>
               <Input
+                id="diary-date-from"
                 size="sm"
                 type="date"
                 w="auto"
@@ -279,10 +286,16 @@ const DiaryFiltersToolbar: React.FC<DiaryFiltersToolbarProps> = ({
               />
             </HStack>
             <HStack gap={1.5}>
-              <Text fontSize="xs" fontWeight="medium" color="fg.muted">
+              <chakra.label
+                htmlFor="diary-date-to"
+                fontSize="xs"
+                fontWeight="medium"
+                color="fg.muted"
+              >
                 To
-              </Text>
+              </chakra.label>
               <Input
+                id="diary-date-to"
                 size="sm"
                 type="date"
                 w="auto"
@@ -363,18 +376,20 @@ const DiaryFiltersToolbar: React.FC<DiaryFiltersToolbarProps> = ({
             return (
               <Badge
                 key={tag.id}
+                asChild
                 size="sm"
                 borderRadius="full"
                 px={2.5}
                 py={0.5}
                 cursor="pointer"
-                onClick={() => onToggleTagFilter(tag.id)}
                 style={{
                   backgroundColor: tag.color,
                   color: "#ffffff",
                 }}
               >
-                {tag.name} ×
+                <button type="button" onClick={() => onToggleTagFilter(tag.id)}>
+                  {tag.name} ×
+                </button>
               </Badge>
             );
           })}

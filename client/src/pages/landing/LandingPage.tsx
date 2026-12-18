@@ -234,6 +234,7 @@ const LandingPage = () => {
       </Text>
 
       <ShowcaseCard info={showcaseInfos[3]} />
+      <ShowcaseCard info={showcaseInfos[4]} />
 
       <Flex
         w="full"
