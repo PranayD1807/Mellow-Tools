@@ -105,6 +105,27 @@ describe("Diary Endpoints (/api/v1/diary)", () => {
 
             expect(badIsoCreate.statusCode).toEqual(400);
 
+            const badLowerIsoCreate = await request(app)
+                .post("/api/v1/diary")
+                .set("Authorization", `Bearer ${token}`)
+                .send({ content: "Bad lowercase ISO", entryDate: "2026-02-30t18:45:30.000z" });
+
+            expect(badLowerIsoCreate.statusCode).toEqual(400);
+
+            const badBoolCreate = await request(app)
+                .post("/api/v1/diary")
+                .set("Authorization", `Bearer ${token}`)
+                .send({ content: "Bad boolean date", entryDate: true });
+
+            expect(badBoolCreate.statusCode).toEqual(400);
+
+            const badShiftYearCreate = await request(app)
+                .post("/api/v1/diary")
+                .set("Authorization", `Bearer ${token}`)
+                .send({ content: "Out of range UTC year", entryDate: "1000-01-01T00:00:00+02:00" });
+
+            expect(badShiftYearCreate.statusCode).toEqual(400);
+
             const created = await request(app)
                 .post("/api/v1/diary")
                 .set("Authorization", `Bearer ${token}`)

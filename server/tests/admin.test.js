@@ -138,7 +138,7 @@ describe('Admin Endpoints & Active Users Tracking', () => {
             expect(res.body.monthlyActivity).toHaveLength(1);
             
             const d = new Date();
-            const currentMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            const currentMonth = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
             expect(res.body.monthlyActivity[0].date).toEqual(currentMonth);
 
             spyUser.mockRestore();

@@ -196,7 +196,15 @@ const DiaryEntryDialog: React.FC<DiaryEntryDialogProps> = ({
                         availableTags={availableTags}
                         selectedTagIds={values.tags}
                         onChange={(nextTags) => setFieldValue("tags", nextTags)}
-                        onCreateTag={onCreateTag}
+                        onCreateTag={
+                          onCreateTag
+                            ? async (name, color) => {
+                                const startSession = sessionRef.current;
+                                const created = await onCreateTag(name, color);
+                                return sessionRef.current === startSession ? created : null;
+                              }
+                            : undefined
+                        }
                         onCreatingChange={(creating) =>
                           setPendingTagCreations((c) => (creating ? c + 1 : Math.max(0, c - 1)))
                         }

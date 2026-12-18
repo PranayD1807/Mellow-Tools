@@ -16,7 +16,7 @@ export const normalizeEntryDate = (value) => {
 
     if (typeof value === "string") {
         const trimmed = value.trim();
-        const ymdPrefixMatch = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/.exec(trimmed);
+        const ymdPrefixMatch = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/i.exec(trimmed);
         if (ymdPrefixMatch) {
             const year = Number(ymdPrefixMatch[1]);
             const month = Number(ymdPrefixMatch[2]);
@@ -36,8 +36,14 @@ export const normalizeEntryDate = (value) => {
             }
             const parsed = new Date(trimmed);
             if (Number.isNaN(parsed.getTime())) return null;
-            return new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate()));
+            const utcYear = parsed.getUTCFullYear();
+            if (utcYear < 1000 || utcYear > 9999) return null;
+            return new Date(Date.UTC(utcYear, parsed.getUTCMonth(), parsed.getUTCDate()));
         }
+    }
+
+    if (typeof value !== "string" && typeof value !== "number" && !(value instanceof Date)) {
+        return null;
     }
 
     const parsed = value instanceof Date ? value : new Date(value);
