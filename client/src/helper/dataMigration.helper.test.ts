@@ -6,6 +6,7 @@ import noteApi from "@/api/modules/note.api";
 import bookmarksApi from "@/api/modules/bookmarks.api";
 import textTemplatesApi from "@/api/modules/textTemplates.api";
 import jobApplicationApi from "@/api/modules/jobApplication.api";
+import diaryApi from "@/api/modules/diary.api";
 import { TextNote } from "@/models/TextNote";
 
 describe("DataMigrationHelper", () => {
@@ -233,6 +234,15 @@ describe("DataMigrationHelper", () => {
         .spyOn(jobApplicationApi, "bulkUpdate")
         .mockResolvedValue({ status: "success", data: { matchedCount: 1, modifiedCount: 1 } });
 
+      const plainDiary = { id: "d1", title: "Plain diary", content: "Diary body" };
+      vi.spyOn(diaryApi, "getAllRaw").mockResolvedValue({
+        status: "success",
+        data: [plainDiary as never],
+      });
+      const diaryBulkUpdate = vi
+        .spyOn(diaryApi, "bulkUpdate")
+        .mockResolvedValue({ status: "success", data: { matchedCount: 1, modifiedCount: 1 } });
+
       const result = await DataMigrationHelper.migrateAllData();
 
       expect(notesGetAllRaw).toHaveBeenCalledWith({ page: 1, limit: 100, sort: "_id" });
@@ -240,13 +250,14 @@ describe("DataMigrationHelper", () => {
       expect(bookmarksBulkUpdate).toHaveBeenCalledTimes(1);
       expect(templatesBulkUpdate).toHaveBeenCalledTimes(1);
       expect(jobsBulkUpdate).toHaveBeenCalledTimes(1);
+      expect(diaryBulkUpdate).toHaveBeenCalledTimes(1);
 
       expect(result.success).toBe(true);
-      expect(result.totalItems).toBe(4);
-      expect(result.totalEncrypted).toBe(4);
+      expect(result.totalItems).toBe(5);
+      expect(result.totalEncrypted).toBe(5);
       expect(result.totalAlreadyEncrypted).toBe(0);
       expect(result.totalFailed).toBe(0);
-      expect(result.collections).toHaveLength(4);
+      expect(result.collections).toHaveLength(5);
     });
 
     it("captures collection-level fetch errors without aborting remaining collections", async () => {
@@ -254,10 +265,11 @@ describe("DataMigrationHelper", () => {
       vi.spyOn(bookmarksApi, "getAllRaw").mockResolvedValue({ status: "success", data: [] });
       vi.spyOn(textTemplatesApi, "getAllRaw").mockResolvedValue({ status: "success", data: [] });
       vi.spyOn(jobApplicationApi, "getAllRaw").mockResolvedValue({ status: "success", data: [] });
+      vi.spyOn(diaryApi, "getAllRaw").mockResolvedValue({ status: "success", data: [] });
 
       const result = await DataMigrationHelper.migrateAllData();
 
-      expect(result.collections).toHaveLength(4);
+      expect(result.collections).toHaveLength(5);
       expect(result.collections[0]).toEqual({
         collectionName: "Notes",
         total: 0,

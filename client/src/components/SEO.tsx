@@ -10,9 +10,9 @@ interface SEOProps {
 }
 
 export default function SEO({
-    title = "Mellow Tools | Friendly Tools for Text Templates and Notes",
-    description = "Mellow Tools - A collection of friendly, useful tools like text templates, notes, and more to enhance your productivity effortlessly.",
-    keywords = "productivity tools, text templates, notes, job tracker, bookmarks, developer tools",
+    title = "Mellow Tools | Friendly Tools for Text Templates, Notes & Diary",
+    description = "Mellow Tools - A collection of friendly, privacy-first tools like text templates, notes, encrypted diary, bookmarks, and job tracker to enhance your productivity effortlessly.",
+    keywords = "productivity tools, text templates, notes, diary, encrypted journal, job tracker, bookmarks, developer tools",
     image = "/og-image.png",
     url = "https://mellow-tools.vercel.app",
     type = "website",

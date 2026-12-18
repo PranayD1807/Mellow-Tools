@@ -4,11 +4,12 @@ import textTemplateModel from "../models/textTemplate.model.js";
 import noteModel from "../models/note.model.js";
 import bookmarkModel from "../models/bookmark.model.js";
 import jobApplicationModel from "../models/jobApplication.model.js";
+import diaryModel from "../models/diary.model.js";
 import catchAsync from "../utils/catchAsync.js";
 
 const getLifetimeStats = async (model, dateField) => {
     const matchCondition = { [dateField]: { $ne: null } };
-    
+
     // If we're tracking 'updatedAt', ensure we only count actual updates
     // where updatedAt is strictly not equal to createdAt.
     if (dateField === 'updatedAt') {
@@ -45,6 +46,7 @@ export const getAdminStats = catchAsync(async (req, res) => {
         templatesCount,
         notesCount,
         bookmarksCount,
+        diaryEntriesCount,
         jobsCount,
         jobsApplied,
         jobsInterviewing,
@@ -57,6 +59,8 @@ export const getAdminStats = catchAsync(async (req, res) => {
         noteUpdates,
         bookmarkCreations,
         bookmarkUpdates,
+        diaryCreations,
+        diaryUpdates,
         jobCreations,
         jobUpdates
     ] = await Promise.all([
@@ -79,6 +83,7 @@ export const getAdminStats = catchAsync(async (req, res) => {
         textTemplateModel.countDocuments(),
         noteModel.countDocuments(),
         bookmarkModel.countDocuments(),
+        diaryModel.countDocuments(),
         jobApplicationModel.countDocuments(),
         jobApplicationModel.countDocuments({ status: "Applied" }),
         jobApplicationModel.countDocuments({ status: "Interviewing" }),
@@ -91,6 +96,8 @@ export const getAdminStats = catchAsync(async (req, res) => {
         getLifetimeStats(noteModel, 'updatedAt'),
         getLifetimeStats(bookmarkModel, 'createdAt'),
         getLifetimeStats(bookmarkModel, 'updatedAt'),
+        getLifetimeStats(diaryModel, 'createdAt'),
+        getLifetimeStats(diaryModel, 'updatedAt'),
         getLifetimeStats(jobApplicationModel, 'createdAt'),
         getLifetimeStats(jobApplicationModel, 'updatedAt')
     ]);
@@ -103,6 +110,8 @@ export const getAdminStats = catchAsync(async (req, res) => {
         ...Object.keys(noteUpdates),
         ...Object.keys(bookmarkCreations),
         ...Object.keys(bookmarkUpdates),
+        ...Object.keys(diaryCreations),
+        ...Object.keys(diaryUpdates),
         ...Object.keys(jobCreations),
         ...Object.keys(jobUpdates),
     ]);
@@ -110,16 +119,18 @@ export const getAdminStats = catchAsync(async (req, res) => {
     const sortedDatesList = Array.from(allDates).sort();
     const dates = [];
     if (sortedDatesList.length > 0) {
-        let startDate = new Date(sortedDatesList[0] + "-01");
-        let endDate = new Date();
-        for (let d = new Date(startDate); d <= endDate; d.setMonth(d.getMonth() + 1)) {
-            const year = d.getFullYear();
-            const month = String(d.getMonth() + 1).padStart(2, '0');
+        const [startYear, startMonth] = sortedDatesList[0].split("-").map(Number);
+        const startDate = new Date(Date.UTC(startYear, startMonth - 1, 1));
+        const now = new Date();
+        const endDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+        for (let d = new Date(startDate); d <= endDate; d.setUTCMonth(d.getUTCMonth() + 1)) {
+            const year = d.getUTCFullYear();
+            const month = String(d.getUTCMonth() + 1).padStart(2, '0');
             dates.push(`${year}-${month}`);
         }
     } else {
         const d = new Date();
-        dates.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+        dates.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
     }
 
     const monthlyActivity = dates.map(date => {
@@ -132,6 +143,8 @@ export const getAdminStats = catchAsync(async (req, res) => {
             notesUpdated: noteUpdates[date] || 0,
             bookmarksCreated: bookmarkCreations[date] || 0,
             bookmarksUpdated: bookmarkUpdates[date] || 0,
+            diaryEntriesCreated: diaryCreations[date] || 0,
+            diaryEntriesUpdated: diaryUpdates[date] || 0,
             jobsCreated: jobCreations[date] || 0,
             jobsUpdated: jobUpdates[date] || 0,
         };
@@ -149,6 +162,7 @@ export const getAdminStats = catchAsync(async (req, res) => {
         templatesCount,
         notesCount,
         bookmarksCount,
+        diaryEntriesCount,
         jobsCount,
         jobsApplied,
         jobsInterviewing,

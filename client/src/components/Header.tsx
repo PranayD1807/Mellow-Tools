@@ -51,6 +51,7 @@ const Header = () => {
       [
         "/text-templates",
         "/notes",
+        "/diary",
         "/bookmarks",
         "/tags",
         "/job-tracker",

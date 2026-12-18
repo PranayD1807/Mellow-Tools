@@ -5,10 +5,12 @@ import noteApi from "@/api/modules/note.api";
 import bookmarksApi from "@/api/modules/bookmarks.api";
 import textTemplatesApi from "@/api/modules/textTemplates.api";
 import jobApplicationApi from "@/api/modules/jobApplication.api";
+import diaryApi from "@/api/modules/diary.api";
 import { TextNote } from "@/models/TextNote";
 import { Bookmark } from "@/models/Bookmark";
 import { TextTemplate } from "@/models/TextTemplate";
 import { JobApplication } from "@/models/JobApplication";
+import { DiaryEntry } from "@/models/DiaryEntry";
 
 export interface CollectionMigrationResult {
     collectionName: string;
@@ -490,6 +492,74 @@ export class DataMigrationHelper {
                             error instanceof Error
                                 ? error.message
                                 : "Failed to fetch job applications",
+                    },
+                ],
+            });
+        }
+
+        // Migrate Diary Entries with pagination
+        try {
+            const diaryResult: CollectionMigrationResult = {
+                collectionName: "Diary Entries",
+                total: 0,
+                encrypted: 0,
+                alreadyEncrypted: 0,
+                failed: 0,
+                errors: [],
+            };
+
+            let page = 1;
+            let hasMore = true;
+
+            while (hasMore) {
+                const diaryResponse = await diaryApi.getAllRaw({ page, limit: PAGE_SIZE, sort: SORT });
+                if (diaryResponse.status === "error") {
+                    throw new Error(diaryResponse.err?.message || "Failed to fetch diary entries");
+                }
+                if (diaryResponse.data && diaryResponse.data.length > 0) {
+                    const entries = diaryResponse.data.map((entry: any) => {
+                        const entryObj = new DiaryEntry();
+                        Object.assign(entryObj, entry);
+                        return entryObj;
+                    });
+
+                    const pageResult = await this.migrateCollection(
+                        "Diary Entries",
+                        entries,
+                        DiaryEntry.encryptFields(),
+                        async (updates) => {
+                            return await diaryApi.bulkUpdate(updates);
+                        }
+                    );
+
+                    diaryResult.total += pageResult.total;
+                    diaryResult.encrypted += pageResult.encrypted;
+                    diaryResult.alreadyEncrypted += pageResult.alreadyEncrypted;
+                    diaryResult.failed += pageResult.failed;
+                    diaryResult.errors.push(...pageResult.errors);
+
+                    hasMore = diaryResponse.data.length === PAGE_SIZE;
+                    page++;
+                } else {
+                    hasMore = false;
+                }
+            }
+
+            collections.push(diaryResult);
+        } catch (error) {
+            collections.push({
+                collectionName: "Diary Entries",
+                total: 0,
+                encrypted: 0,
+                alreadyEncrypted: 0,
+                failed: 0,
+                errors: [
+                    {
+                        id: "collection",
+                        error:
+                            error instanceof Error
+                                ? error.message
+                                : "Failed to fetch diary entries",
                     },
                 ],
             });

@@ -15,6 +15,7 @@ import { RootState } from "./store/store";
 import NotFound from "./pages/NotFound";
 import TextTemplates from "./pages/text-template/TextTemplates";
 import Notes from "./pages/note/Notes";
+import Diary from "./pages/diary/Diary";
 import CreateTextTemplate from "./pages/text-template/CreateTextTemplate";
 import UpdateTextTemplate from "./pages/text-template/UpdateTextTemplate";
 import UseTextTemplate from "./pages/text-template/UseTextTemplate";
@@ -48,6 +49,11 @@ const ProtectedRoute = ({ component, hideBanner = false }: PrivateRouteProps) =>
       {component}
     </>
   );
+};
+
+const DiarySessionGate = () => {
+  const isLoggedIn = useSelector((state: RootState) => state.user.isLoggedIn);
+  return isLoggedIn ? <Diary /> : null;
 };
 
 // router and routes
@@ -88,6 +94,7 @@ const router = createBrowserRouter(
         />
       </Route>
       <Route path="notes" element={<ProtectedRoute component={<Notes />} />} />
+      <Route path="diary" element={<ProtectedRoute component={<DiarySessionGate />} />} />
       <Route path="tags" element={<ProtectedRoute component={<Tags />} />} />
       <Route
         path="bookmarks"

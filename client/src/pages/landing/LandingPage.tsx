@@ -98,6 +98,14 @@ const showcaseInfos: showcaseInfo[] = [
       '"Keep all your text notes in one spot, organized, and easy to find. No more digging through random files — everything you need is just a tap away, right where it should be!"',
   },
   {
+    title: "Diary",
+    link: "/diary",
+    previewImg: "/diary-preview.png",
+    imgAlt: "diary calendar and entries preview",
+    description:
+      '"Reflect daily in your private, end-to-end encrypted journal. Visualize your month at a glance with a tag-colored Calendar View and filter effortlessly by tags, dates, or keywords."',
+  },
+  {
     title: "Bookmarks",
     link: "/bookmarks",
     previewImg: "/bookmarks-preview.png",
@@ -226,6 +234,7 @@ const LandingPage = () => {
       </Text>
 
       <ShowcaseCard info={showcaseInfos[3]} />
+      <ShowcaseCard info={showcaseInfos[4]} />
 
       <Flex
         w="full"

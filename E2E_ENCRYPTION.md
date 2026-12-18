@@ -329,6 +329,7 @@ All models extend `EncryptableEntity` and define which fields are encrypted:
 | Model | Encrypted Fields |
 |-------|-----------------|
 | **TextNote** | `title`, `text` |
+| **DiaryEntry** | `title`, `content` (`entryDate`, `tags`, `isFavorite`, `mood` unencrypted for calendar/filtering) |
 | **Bookmark** | `label`, `note`, `url`, `logoUrl` (`tags` unencrypted for filtering) |
 | **Tag** | `name` (`color` unencrypted for badge styling) |
 | **TextTemplate** | `title`, `content`, `placeholders` |

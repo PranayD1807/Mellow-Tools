@@ -102,12 +102,12 @@ export function getOne(Model, popOptions, preFilter = {}) {
     });
 }
 
-export function getAll(Model, preFilter = {}, searchableFields = []) {
+export function getAll(Model, preFilter = {}, searchableFields = [], options = {}) {
     return catchAsync(async (req, res, _next) => {
         const features = new APIFeatures(Model.find(preFilter), req.query, Object.keys(preFilter))
             .search(searchableFields)
             .filter()
-            .sort()
+            .sort(options.defaultSort)
             .limitFields();
 
         // Get total count for pagination
@@ -141,6 +141,9 @@ export function bulkUpdate(Model, preFilter = {}, options = {}) {
 
         // Validate each item shape
         for (const update of updates) {
+            if (!update || typeof update !== "object" || Array.isArray(update)) {
+                return next(new AppError("Each update must be an object with { id, data }", 400));
+            }
             if (!update.id || typeof update.id !== "string") {
                 return next(new AppError("Each update must have a non-empty string id", 400));
             }

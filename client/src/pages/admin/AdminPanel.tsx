@@ -10,7 +10,7 @@ import {
 } from "@chakra-ui/react";
 import { toast } from "react-toastify";
 import {
-    FaUser, FaFileAlt, FaStickyNote, FaBookmark, FaBriefcase,
+    FaUser, FaFileAlt, FaStickyNote, FaBookmark, FaBook, FaBriefcase,
     FaLock, FaUserPlus, FaShieldAlt, FaCheckCircle, FaSpinner,
     FaTimesCircle, FaRegClock, FaUserCheck
 } from "react-icons/fa";
@@ -95,10 +95,11 @@ const AdminPanel = () => {
                     <Heading size="sm" mb={6} textTransform="uppercase" letterSpacing="widest" color="fg.muted" fontWeight="bold">
                         Platform Content Distribution
                     </Heading>
-                    <SimpleGrid columns={{ base: 1, sm: 2, md: 3 }} gap={6}>
+                    <SimpleGrid columns={{ base: 1, sm: 2, md: 4 }} gap={6}>
                         <AdminStatsCard label="Text Templates" value={stats.templatesCount} icon={<FaFileAlt />} color="teal.500" />
                         <AdminStatsCard label="Notes" value={stats.notesCount} icon={<FaStickyNote />} color="yellow.500" />
                         <AdminStatsCard label="Bookmarks" value={stats.bookmarksCount} icon={<FaBookmark />} color="cyan.500" />
+                        <AdminStatsCard label="Diary Entries" value={stats.diaryEntriesCount} icon={<FaBook />} color="pink.500" />
                     </SimpleGrid>
                 </Box>
 
@@ -241,11 +242,41 @@ const AdminPanel = () => {
                             </Box>
                         </Box>
 
+                        {/* Diary Log */}
+                        <Box
+                            p={6} borderRadius="2xl" borderWidth="1px" borderColor="border.subtle" bg="bg.panel" boxShadow="md"
+                            transition="all 0.3s ease" _hover={{ transform: "translateY(-4px)", boxShadow: "xl" }}
+                        >
+                            <Heading size="md" mb={6} fontWeight="extrabold">Diary Activity</Heading>
+                            <Box h="300px">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <AreaChart data={stats.monthlyActivity} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                                        <defs>
+                                            <linearGradient id="colorDiaryCreated" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="5%" stopColor="#D53F8C" stopOpacity={0.6} />
+                                                <stop offset="95%" stopColor="#D53F8C" stopOpacity={0.05} />
+                                            </linearGradient>
+                                            <linearGradient id="colorDiaryUpdated" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="5%" stopColor="#ED8936" stopOpacity={0.6} />
+                                                <stop offset="95%" stopColor="#ED8936" stopOpacity={0.05} />
+                                            </linearGradient>
+                                        </defs>
+                                        <XAxis dataKey="date" fontSize={12} minTickGap={20} tickLine={false} axisLine={false} />
+                                        <YAxis allowDecimals={false} fontSize={12} domain={[0, (dataMax: number) => Math.max(dataMax, 5)]} tickLine={false} axisLine={false} />
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
+                                        <RechartsTooltip cursor={{ fill: 'transparent' }} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 15px rgba(0,0,0,0.1)', backgroundColor: '#1A202C', color: '#FFFFFF' }} labelStyle={{ color: '#FFFFFF' }} />
+                                        <Legend verticalAlign="top" height={36} iconType="circle" />
+                                        <Area type="monotone" dataKey="diaryEntriesCreated" name="Created" stroke="#D53F8C" strokeWidth={3} fillOpacity={1} fill="url(#colorDiaryCreated)" />
+                                        <Area type="monotone" dataKey="diaryEntriesUpdated" name="Updated" stroke="#ED8936" strokeWidth={3} fillOpacity={1} fill="url(#colorDiaryUpdated)" />
+                                    </AreaChart>
+                                </ResponsiveContainer>
+                            </Box>
+                        </Box>
+
                         {/* Jobs Log */}
                         <Box
                             p={6} borderRadius="2xl" borderWidth="1px" borderColor="border.subtle" bg="bg.panel" boxShadow="md"
                             transition="all 0.3s ease" _hover={{ transform: "translateY(-4px)", boxShadow: "xl" }}
-                            gridColumn={{ base: "auto", lg: "span 2" }}
                         >
                             <Heading size="md" mb={6} fontWeight="extrabold">Job Applications Activity</Heading>
                             <Box h="300px">
