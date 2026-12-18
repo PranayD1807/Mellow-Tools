@@ -3,6 +3,7 @@ import {
   Badge,
   Box,
   chakra,
+  createListCollection,
   Flex,
   Grid,
   Heading,
@@ -19,6 +20,14 @@ import { DiaryCalendarDay, DiaryEntry } from "@/models/DiaryEntry";
 import { Tag } from "@/models/Tag";
 import { formatDiaryDate, getTodayDateKey, getUtcDateKey } from "@/helper/date.helper";
 import { Button } from "@/components/ui/button";
+import {
+  SelectContent,
+  SelectIndicator,
+  SelectItem,
+  SelectRoot,
+  SelectTrigger,
+  SelectValueText,
+} from "@/components/ui/select";
 import DiaryEntryCard from "./DiaryEntryCard";
 import { DiaryEntryFormValues } from "./DiaryEntryDialog";
 
@@ -39,6 +48,12 @@ const MONTHS = [
 ];
 const MAX_VISIBLE_DOTS = 4;
 const CALENDAR_FETCH_PAGE_SIZE = 100;
+const MONTH_COLLECTION = createListCollection({
+  items: MONTHS.map((label, idx) => ({
+    label,
+    value: String(idx + 1),
+  })),
+});
 
 async function fetchAllEntriesForRange(
   params: Omit<DiaryQueryParams, "page" | "limit">,
@@ -284,6 +299,17 @@ const DiaryCalendarView: React.FC<DiaryCalendarViewProps> = ({
     return list;
   }, [year, todayYear]);
 
+  const yearCollection = useMemo(
+    () =>
+      createListCollection({
+        items: yearOptions.map((y) => ({
+          label: String(y),
+          value: String(y),
+        })),
+      }),
+    [yearOptions]
+  );
+
   const handleJumpToday = () => {
     setYear(todayYear);
     setMonth(todayMonth);
@@ -374,54 +400,72 @@ const DiaryCalendarView: React.FC<DiaryCalendarViewProps> = ({
 
           <HStack gap={2} wrap="wrap">
             {calendarLoading && <Spinner size="sm" />}
-            <chakra.select
-              aria-label="Select month"
-              value={month}
-              onChange={(e) => {
-                setMonth(Number(e.target.value));
-                setSelectedDate(null);
-                setPanelScope("month");
+            <SelectRoot
+              size="sm"
+              width="82px"
+              collection={MONTH_COLLECTION}
+              value={[String(month)]}
+              onValueChange={(details) => {
+                const next = Number(details.value[0]);
+                if (!Number.isNaN(next)) {
+                  setMonth(next);
+                  setSelectedDate(null);
+                  setPanelScope("month");
+                }
               }}
-              fontSize="sm"
-              h={8}
-              px={2}
-              borderRadius="lg"
-              borderWidth="1px"
-              borderColor={{ base: "gray.300", _dark: "whiteAlpha.200" }}
-              bg={{ base: "bg.subtle", _dark: "bg.panel" }}
-              color="fg"
-              cursor="pointer"
             >
-              {MONTHS.map((label, idx) => (
-                <option key={label} value={idx + 1}>
-                  {label}
-                </option>
-              ))}
-            </chakra.select>
-            <chakra.select
-              aria-label="Select year"
-              value={year}
-              onChange={(e) => {
-                setYear(Number(e.target.value));
-                setSelectedDate(null);
-                setPanelScope("month");
+              <SelectTrigger
+                aria-label="Select month"
+                h={8}
+                borderRadius="lg"
+                borderColor={{ base: "gray.300", _dark: "whiteAlpha.200" }}
+                bg={{ base: "bg.subtle", _dark: "bg.panel" }}
+                cursor="pointer"
+              >
+                <SelectValueText />
+                <SelectIndicator />
+              </SelectTrigger>
+              <SelectContent maxH="240px" overflowY="auto">
+                {MONTH_COLLECTION.items.map((item) => (
+                  <SelectItem key={item.value} item={item}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </SelectRoot>
+            <SelectRoot
+              size="sm"
+              width="92px"
+              collection={yearCollection}
+              value={[String(year)]}
+              onValueChange={(details) => {
+                const next = Number(details.value[0]);
+                if (!Number.isNaN(next)) {
+                  setYear(next);
+                  setSelectedDate(null);
+                  setPanelScope("month");
+                }
               }}
-              fontSize="sm"
-              h={8}
-              px={2}
-              borderRadius="lg"
-              borderWidth="1px"
-              borderColor={{ base: "gray.300", _dark: "whiteAlpha.200" }}
-              bg={{ base: "bg.subtle", _dark: "bg.panel" }}
-              color="fg"
-              cursor="pointer"
             >
-              {yearOptions.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </chakra.select>
+              <SelectTrigger
+                aria-label="Select year"
+                h={8}
+                borderRadius="lg"
+                borderColor={{ base: "gray.300", _dark: "whiteAlpha.200" }}
+                bg={{ base: "bg.subtle", _dark: "bg.panel" }}
+                cursor="pointer"
+              >
+                <SelectValueText />
+                <SelectIndicator />
+              </SelectTrigger>
+              <SelectContent maxH="240px" overflowY="auto">
+                {yearCollection.items.map((item) => (
+                  <SelectItem key={item.value} item={item}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </SelectRoot>
             <Button
               size="sm"
               variant="outline"

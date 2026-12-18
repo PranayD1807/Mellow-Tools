@@ -205,4 +205,75 @@ describe("Diary page", () => {
       expect(dateInput?.value).toBe(targetDate);
     });
   });
+
+  it("toggles censor reveal/hide on diary entry cards and supports month/year select dropdowns in Calendar View", async () => {
+    const entry1 = makeEntry({
+      id: "e1",
+      title: "Private Thought",
+      content: "Secret diary text.",
+    });
+
+    vi.spyOn(tagsApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [],
+      totalPages: 1,
+      totalResults: 0,
+      results: 0,
+      page: 1,
+      limit: 100,
+    });
+
+    vi.spyOn(diaryApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [entry1],
+      totalPages: 1,
+      totalResults: 1,
+      results: 1,
+      page: 1,
+      limit: 20,
+    });
+
+    const calendarSpy = vi.spyOn(diaryApi, "getCalendar").mockResolvedValue({
+      status: "success",
+      data: [],
+    });
+
+    renderWithProviders(<Diary />, {
+      route: "/diary",
+      preloadedUser: defaultLoggedInUser,
+    });
+
+    expect(await screen.findByText("Private Thought")).toBeInTheDocument();
+
+    // Entry content is censored by default; clicking Reveal text toggles to Hide text
+    const revealBtn = screen.getByRole("button", { name: "Reveal text" });
+    fireEvent.click(revealBtn);
+    expect(screen.getByRole("button", { name: "Hide text" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hide text" }));
+    expect(screen.getByRole("button", { name: "Reveal text" })).toBeInTheDocument();
+
+    // Switch to Calendar View and verify month/year Chakra Select triggers
+    fireEvent.click(screen.getByRole("button", { name: /calendar/i }));
+    await waitFor(() => {
+      expect(calendarSpy).toHaveBeenCalled();
+    });
+
+    const monthTrigger = screen.getByRole("combobox", { name: "Select month" });
+    const yearTrigger = screen.getByRole("combobox", { name: "Select year" });
+    expect(monthTrigger).toBeInTheDocument();
+    expect(yearTrigger).toBeInTheDocument();
+
+    fireEvent.click(monthTrigger);
+    const janOption = await screen.findByRole("option", { name: "Jan" });
+    fireEvent.click(janOption);
+
+    await waitFor(() => {
+      expect(calendarSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          month: 1,
+        }),
+        expect.any(AbortSignal)
+      );
+    });
+  });
 });
