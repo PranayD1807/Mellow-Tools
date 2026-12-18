@@ -14,7 +14,7 @@ import {
 } from "@chakra-ui/react";
 import { FaRegCalendarAlt } from "react-icons/fa";
 import { MdChevronLeft, MdChevronRight, MdToday } from "react-icons/md";
-import diaryApi from "@/api/modules/diary.api";
+import diaryApi, { DiaryQueryParams } from "@/api/modules/diary.api";
 import { DiaryCalendarDay, DiaryEntry } from "@/models/DiaryEntry";
 import { Tag } from "@/models/Tag";
 import { formatDiaryDate, getTodayDateKey, getUtcDateKey } from "@/helper/date.helper";
@@ -38,6 +38,36 @@ const MONTHS = [
   "Dec",
 ];
 const MAX_VISIBLE_DOTS = 4;
+const CALENDAR_FETCH_PAGE_SIZE = 100;
+
+async function fetchAllEntriesForRange(
+  params: Omit<DiaryQueryParams, "page" | "limit">,
+  signal?: AbortSignal
+): Promise<{ data: DiaryEntry[]; error?: string }> {
+  const allEntries: DiaryEntry[] = [];
+  let page = 1;
+  let totalPages = 1;
+
+  do {
+    const res = await diaryApi.getAll(
+      { ...params, page, limit: CALENDAR_FETCH_PAGE_SIZE },
+      signal
+    );
+    if (signal?.aborted) {
+      return { data: [] };
+    }
+    if (res.status === "error") {
+      return { data: [], error: res.err?.message || "Failed to load entries" };
+    }
+    const batch = res.data || [];
+    allEntries.push(...batch);
+    totalPages = res.totalPages || 1;
+    if (batch.length < CALENDAR_FETCH_PAGE_SIZE) break;
+    page += 1;
+  } while (page <= totalPages);
+
+  return { data: allEntries };
+}
 
 interface DiaryCalendarViewProps {
   tags: Tag[];
@@ -102,10 +132,8 @@ const DiaryCalendarView: React.FC<DiaryCalendarViewProps> = ({
       if (q) {
         const mm = String(month).padStart(2, "0");
         const lastDay = String(daysInMonth).padStart(2, "0");
-        const res = await diaryApi.getAll(
+        const { data, error } = await fetchAllEntriesForRange(
           {
-            page: 1,
-            limit: 200,
             sort: "-entryDate",
             tags: selectedTagIds,
             dateFrom: `${year}-${mm}-01`,
@@ -114,12 +142,12 @@ const DiaryCalendarView: React.FC<DiaryCalendarViewProps> = ({
           controller.signal
         );
         if (!controller.signal.aborted) {
-          if (res.status === "error") {
-            setCalendarError(res.err?.message || "Failed to load calendar");
+          if (error) {
+            setCalendarError(error);
             setCalendarDays([]);
           } else {
             const grouped = new Map<string, { count: number; tagSet: Set<string> }>();
-            for (const entry of res.data || []) {
+            for (const entry of data) {
               const matchesTag = (entry.tags || []).some((id) =>
                 tagMap.get(id)?.name?.toLowerCase().includes(q)
               );
@@ -181,10 +209,8 @@ const DiaryCalendarView: React.FC<DiaryCalendarViewProps> = ({
       const dateTo =
         panelScope === "month" || !selectedDate ? `${year}-${mm}-${lastDay}` : selectedDate;
 
-      const res = await diaryApi.getAll(
+      const { data, error } = await fetchAllEntriesForRange(
         {
-          page: 1,
-          limit: 100,
           sort: sortOrder,
           tags: selectedTagIds,
           dateFrom,
@@ -193,7 +219,7 @@ const DiaryCalendarView: React.FC<DiaryCalendarViewProps> = ({
         controller.signal
       );
       if (!controller.signal.aborted) {
-        setPanelEntries(res.status === "success" && res.data ? res.data : []);
+        setPanelEntries(error ? [] : data);
         setPanelLoading(false);
       }
     };
