@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { HStack, Input, Text, Textarea, VStack } from "@chakra-ui/react";
+import { Flex, HStack, Input, Stack, Text, Textarea, VStack } from "@chakra-ui/react";
 import { Button } from "@/components/ui/button";
 import {
   DialogBody,
@@ -140,10 +140,16 @@ const DiaryEntryDialog: React.FC<DiaryEntryDialogProps> = ({
             }
           };
 
+          const wordCount = values.content.trim()
+            ? values.content.trim().split(/\s+/).length
+            : 0;
+
           return (
             <DialogRoot
               motionPreset="slide-in-bottom"
               placement="center"
+              size={{ base: "lg", md: "xl" }}
+              scrollBehavior="inside"
               lazyMount
               open={open}
               onOpenChange={(e) => {
@@ -155,39 +161,49 @@ const DiaryEntryDialog: React.FC<DiaryEntryDialogProps> = ({
               }}
             >
               {children && <DialogTrigger asChild>{children}</DialogTrigger>}
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>{title}</DialogTitle>
+              <DialogContent
+                maxH={{ base: "85dvh", md: "80vh" }}
+                mx={{ base: 3, md: 0 }}
+                borderRadius="2xl"
+              >
+                <DialogHeader borderBottomWidth="1px" pb={3}>
+                  <DialogTitle fontSize="lg" fontWeight="bold">
+                    {title}
+                  </DialogTitle>
                 </DialogHeader>
-                <DialogBody>
+                <DialogBody py={5}>
                   <form id="diary-entry-form" onSubmit={handleSubmit}>
-                    <VStack gap={4}>
-                      <Field
-                        label="Date"
-                        required
-                        invalid={!!(errors.entryDate && touched.entryDate)}
-                        errorText={errors.entryDate}
-                      >
-                        <FormikField
-                          as={Input}
-                          name="entryDate"
-                          type="date"
-                          disabled={isSubmitting}
-                          value={values.entryDate}
-                          onChange={handleChange}
-                        />
-                      </Field>
+                    <VStack gap={4} align="stretch">
+                      <Stack direction={{ base: "column", sm: "row" }} gap={4} w="100%">
+                        <Field
+                          label="Date"
+                          required
+                          invalid={!!(errors.entryDate && touched.entryDate)}
+                          errorText={errors.entryDate}
+                          w={{ base: "100%", sm: "180px" }}
+                          flexShrink={0}
+                        >
+                          <FormikField
+                            as={Input}
+                            name="entryDate"
+                            type="date"
+                            disabled={isSubmitting}
+                            value={values.entryDate}
+                            onChange={handleChange}
+                          />
+                        </Field>
 
-                      <Field label="Title (optional)">
-                        <FormikField
-                          as={Input}
-                          name="title"
-                          placeholder="Give this day a title..."
-                          disabled={isSubmitting}
-                          value={values.title}
-                          onChange={handleChange}
-                        />
-                      </Field>
+                        <Field label="Title (optional)" flex={1} minW={0}>
+                          <FormikField
+                            as={Input}
+                            name="title"
+                            placeholder="Give this day a title..."
+                            disabled={isSubmitting}
+                            value={values.title}
+                            onChange={handleChange}
+                          />
+                        </Field>
+                      </Stack>
 
                       <Field
                         label="Entry"
@@ -199,11 +215,23 @@ const DiaryEntryDialog: React.FC<DiaryEntryDialogProps> = ({
                           as={Textarea}
                           name="content"
                           placeholder="Write your thoughts..."
-                          rows={6}
+                          rows={10}
+                          minH={{ base: "180px", md: "240px" }}
+                          resize="vertical"
+                          lineHeight="1.7"
+                          fontSize="md"
+                          p={3.5}
+                          borderRadius="lg"
                           disabled={isSubmitting}
                           value={values.content}
                           onChange={handleChange}
                         />
+                        <Flex justifyContent="flex-end" w="100%" mt={1}>
+                          <Text fontSize="xs" color="fg.muted">
+                            {wordCount} {wordCount === 1 ? "word" : "words"} · {values.content.length}{" "}
+                            {values.content.length === 1 ? "char" : "chars"}
+                          </Text>
+                        </Flex>
                       </Field>
 
                       <TagPickerField
@@ -263,7 +291,7 @@ const DiaryEntryDialog: React.FC<DiaryEntryDialogProps> = ({
                     </VStack>
                   </form>
                 </DialogBody>
-                <DialogFooter>
+                <DialogFooter borderTopWidth="1px" pt={3}>
                   <Button variant="outline" onClick={handleRequestClose}>
                     Cancel
                   </Button>

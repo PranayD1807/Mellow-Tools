@@ -276,4 +276,54 @@ describe("Diary page", () => {
       );
     });
   });
+
+  it("opens full scrollable entry reader view, supports reveal toggle, and transitions to edit", async () => {
+    const longContent = Array.from({ length: 12 }, (_, i) => `Paragraph ${i + 1} of my long journal entry.`).join("\n");
+    const entry1 = makeEntry({
+      id: "e1",
+      title: "Long Reflection",
+      content: longContent,
+    });
+
+    vi.spyOn(tagsApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [],
+      totalPages: 1,
+      totalResults: 0,
+      results: 0,
+      page: 1,
+      limit: 100,
+    });
+
+    vi.spyOn(diaryApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [entry1],
+      totalPages: 1,
+      totalResults: 1,
+      results: 1,
+      page: 1,
+      limit: 20,
+    });
+
+    renderWithProviders(<Diary />, {
+      route: "/diary",
+      preloadedUser: defaultLoggedInUser,
+    });
+
+    expect(await screen.findByText("Long Reflection")).toBeInTheDocument();
+
+    // Open full entry reader view via "View entry" button
+    fireEvent.click(screen.getByRole("button", { name: /view entry/i }));
+
+    // Reader dialog shows word count metadata and single header reveal toggle
+    expect(await screen.findByText(/84 words/i)).toBeInTheDocument();
+    const revealInViewBtn = screen.getByRole("button", { name: /reveal entry text/i });
+    fireEvent.click(revealInViewBtn);
+    expect(screen.getByRole("button", { name: /hide entry text/i })).toBeInTheDocument();
+
+    // Transition from reader view to Edit dialog
+    fireEvent.click(screen.getByRole("button", { name: /^edit$/i }));
+    expect(await screen.findByText("Edit Diary Entry")).toBeInTheDocument();
+    expect(screen.getByText(/84 words ·/i)).toBeInTheDocument();
+  });
 });

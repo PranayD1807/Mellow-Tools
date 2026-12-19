@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Badge,
   Box,
@@ -9,13 +9,15 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import { MdDelete, MdEdit, MdVisibility, MdVisibilityOff } from "react-icons/md";
+import { MdDelete, MdEdit, MdOpenInFull, MdVisibility, MdVisibilityOff } from "react-icons/md";
 import { DiaryEntry } from "@/models/DiaryEntry";
 import { Tag } from "@/models/Tag";
 import { formatDiaryDate } from "@/helper/date.helper";
+import { Button } from "@/components/ui/button";
 import CensoredText from "./CensoredText";
 import DeleteConfirmationDialog from "./DeleteConfirmationDialog";
 import DiaryEntryDialog, { DiaryEntryFormValues } from "./DiaryEntryDialog";
+import DiaryEntryViewDialog from "./DiaryEntryViewDialog";
 
 interface DiaryEntryCardProps {
   entry: DiaryEntry;
@@ -36,9 +38,23 @@ const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
   onUpdate,
   onDelete,
 }) => {
+  const [isViewOpen, setIsViewOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [isTruncated, setIsTruncated] = useState(false);
+  const contentRef = useRef<HTMLParagraphElement | null>(null);
+
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    const checkTruncation = () => {
+      setIsTruncated(el.scrollHeight > el.clientHeight + 1);
+    };
+    checkTruncation();
+    window.addEventListener("resize", checkTruncation);
+    return () => window.removeEventListener("resize", checkTruncation);
+  }, [entry.content]);
 
   const entryTags = (entry.tags || [])
     .map((id) => tags.find((t) => t.id === id))
@@ -76,6 +92,14 @@ const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
             </VStack>
             <HStack gap={1} flexShrink={0}>
               <IconButton
+                aria-label="View entry"
+                variant="outline"
+                size="xs"
+                onClick={() => setIsViewOpen(true)}
+              >
+                <MdOpenInFull />
+              </IconButton>
+              <IconButton
                 aria-label={revealed ? "Hide text" : "Reveal text"}
                 variant="outline"
                 size="xs"
@@ -107,6 +131,7 @@ const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
 
           <CensoredText revealed={revealed}>
             <Text
+              ref={contentRef}
               fontSize="sm"
               whiteSpace="pre-wrap"
               lineClamp={5}
@@ -115,6 +140,22 @@ const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
               {entry.content}
             </Text>
           </CensoredText>
+
+          {isTruncated && (
+            <Button
+              variant="plain"
+              size="xs"
+              color="fg.muted"
+              alignSelf="start"
+              px={0}
+              h="auto"
+              fontWeight="medium"
+              _hover={{ color: "fg", textDecoration: "underline" }}
+              onClick={() => setIsViewOpen(true)}
+            >
+              Read full entry
+            </Button>
+          )}
         </VStack>
 
         {entryTags.length > 0 && (
@@ -152,6 +193,15 @@ const DiaryEntryCard: React.FC<DiaryEntryCardProps> = ({
           </Flex>
         )}
       </VStack>
+
+      <DiaryEntryViewDialog
+        entry={entry}
+        tags={entryTags}
+        open={isViewOpen}
+        onOpenChange={setIsViewOpen}
+        onEdit={() => setIsEditOpen(true)}
+        onDelete={() => setIsDeleteOpen(true)}
+      />
 
       <DiaryEntryDialog
         open={isEditOpen}
