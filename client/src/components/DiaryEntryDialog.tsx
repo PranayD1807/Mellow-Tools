@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { Flex, HStack, Input, Stack, Text, Textarea, VStack } from "@chakra-ui/react";
+import { Box, Flex, HStack, Input, Stack, Text, Textarea, VStack } from "@chakra-ui/react";
 import { Button } from "@/components/ui/button";
 import {
   DialogBody,
@@ -252,45 +252,46 @@ const DiaryEntryDialog: React.FC<DiaryEntryDialogProps> = ({
                         }
                         dropdownPlacement="top"
                       />
-
-                      {showDiscardConfirm && (
-                        <VStack
-                          w="100%"
-                          p={3}
-                          borderRadius="md"
-                          borderWidth="1px"
-                          borderColor="orange.400"
-                          bg="orange.500/10"
-                          alignItems="start"
-                          gap={2}
-                        >
-                          <Text fontSize="sm" fontWeight="medium">
-                            You have unsaved changes. Discard them?
-                          </Text>
-                          <HStack gap={2}>
-                            <Button
-                              size="xs"
-                              colorPalette="red"
-                              onClick={() => {
-                                resetForm();
-                                setOpen(false);
-                              }}
-                            >
-                              Discard
-                            </Button>
-                            <Button
-                              size="xs"
-                              variant="outline"
-                              onClick={() => setShowDiscardConfirm(false)}
-                            >
-                              Keep Editing
-                            </Button>
-                          </HStack>
-                        </VStack>
-                      )}
                     </VStack>
                   </form>
                 </DialogBody>
+                {showDiscardConfirm && (
+                  <Box px={6} pt={3} flexShrink={0}>
+                    <VStack
+                      w="100%"
+                      p={3}
+                      borderRadius="md"
+                      borderWidth="1px"
+                      borderColor="orange.400"
+                      bg="orange.500/10"
+                      alignItems="start"
+                      gap={2}
+                    >
+                      <Text fontSize="sm" fontWeight="medium">
+                        You have unsaved changes. Discard them?
+                      </Text>
+                      <HStack gap={2}>
+                        <Button
+                          size="xs"
+                          colorPalette="red"
+                          onClick={() => {
+                            resetForm();
+                            setOpen(false);
+                          }}
+                        >
+                          Discard
+                        </Button>
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          onClick={() => setShowDiscardConfirm(false)}
+                        >
+                          Keep Editing
+                        </Button>
+                      </HStack>
+                    </VStack>
+                  </Box>
+                )}
                 <DialogFooter borderTopWidth="1px" pt={3}>
                   <Button variant="outline" onClick={handleRequestClose}>
                     Cancel
