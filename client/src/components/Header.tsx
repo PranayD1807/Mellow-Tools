@@ -83,8 +83,7 @@ const Header = () => {
       px={8}
       py={4}
       boxShadow="md"
-      bg="surface"
-      bgColor="Background"
+      bg="bg"
     >
       <HStack gap={4}>
         {location.pathname != "/" && location.pathname != "/auth" && (

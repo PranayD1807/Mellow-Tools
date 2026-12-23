@@ -326,4 +326,53 @@ describe("Diary page", () => {
     expect(await screen.findByText("Edit Diary Entry")).toBeInTheDocument();
     expect(screen.getByText(/84 words ·/i)).toBeInTheDocument();
   });
+
+  it("shows a loading indicator while diary entries are loading and hides it once loaded", async () => {
+    vi.spyOn(tagsApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [],
+      totalPages: 1,
+      totalResults: 0,
+      results: 0,
+      page: 1,
+      limit: 100,
+    });
+
+    let resolveEntries!: (value: {
+      status: "success";
+      data: DiaryEntry[];
+      totalPages: number;
+      totalResults: number;
+      results: number;
+      page: number;
+      limit: number;
+    }) => void;
+
+    vi.spyOn(diaryApi, "getAll").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveEntries = resolve;
+        })
+    );
+
+    renderWithProviders(<Diary />, {
+      route: "/diary",
+      preloadedUser: defaultLoggedInUser,
+    });
+
+    expect(await screen.findByText("Loading diary entries...")).toBeInTheDocument();
+
+    resolveEntries({
+      status: "success",
+      data: [makeEntry({ id: "e1", title: "Loaded Entry" })],
+      totalPages: 1,
+      totalResults: 1,
+      results: 1,
+      page: 1,
+      limit: 20,
+    });
+
+    expect(await screen.findByText("Loaded Entry")).toBeInTheDocument();
+    expect(screen.queryByText("Loading diary entries...")).not.toBeInTheDocument();
+  });
 });

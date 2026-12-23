@@ -300,25 +300,44 @@ const Diary = () => {
             onSelectedDateChange={setCalendarSelectedDate}
             refreshKey={calendarRefreshKey}
           />
-        ) : loading || isSearching ? (
-          <SearchingLoader isSearching={isSearching} />
-        ) : entries.length === 0 ? (
-          <NoItems text="diary entries" />
         ) : (
-          <DiaryEntriesGrid
-            entries={entries}
-            tags={tags}
-            selectedTagIds={selectedTagIds}
-            onTagClick={handleToggleTagFilter}
-            onCreateTag={handleCreateTag}
-            onUpdate={handleUpdateEntry}
-            onDelete={handleDeleteEntry}
-            currentPage={currentPage}
-            hasMore={hasMore}
-            hasPrev={hasPrev}
-            nextPage={nextPage}
-            prevPage={prevPage}
-          />
+          <>
+            {(loading || isSearching) && entries.length === 0 && (
+              <Flex justify="center" align="center" height="60vh">
+                <VStack gap={6}>
+                  <SearchingLoader
+                    isSearching={isSearching}
+                    text="Loading diary entries..."
+                  />
+                </VStack>
+              </Flex>
+            )}
+
+            {!loading && !isSearching && entries.length === 0 && (
+              <NoItems text="diary entries" />
+            )}
+
+            {entries.length > 0 && (
+              <>
+                <DiaryEntriesGrid
+                  entries={entries}
+                  tags={tags}
+                  selectedTagIds={selectedTagIds}
+                  onTagClick={handleToggleTagFilter}
+                  onCreateTag={handleCreateTag}
+                  onUpdate={handleUpdateEntry}
+                  onDelete={handleDeleteEntry}
+                  currentPage={currentPage}
+                  hasMore={hasMore}
+                  hasPrev={hasPrev}
+                  nextPage={nextPage}
+                  prevPage={prevPage}
+                  loading={loading}
+                />
+                <SearchingLoader isSearching={isSearching} />
+              </>
+            )}
+          </>
         )}
 
         <DiaryEntryDialog
