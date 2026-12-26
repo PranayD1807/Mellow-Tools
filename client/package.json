@@ -21,7 +21,7 @@
     "@reduxjs/toolkit": "^2.12.0",
     "@tinymce/tinymce-react": "^6.3.1",
     "@vercel/analytics": "^2.0.1",
-    "axios": "^1.7.9",
+    "axios": "^1.22.0",
     "formik": "^2.4.9",
     "framer-motion": "^11.18.2",
     "he": "^1.2.0",
