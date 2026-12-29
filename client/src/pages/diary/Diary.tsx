@@ -302,7 +302,7 @@ const Diary = () => {
           />
         ) : (
           <>
-            {(loading || isSearching) && entries.length === 0 && (
+            {(loading || isSearching) && entries.length === 0 && !hasPrev && (
               <Flex justify="center" align="center" height="60vh">
                 <VStack gap={6}>
                   <SearchingLoader
@@ -313,11 +313,11 @@ const Diary = () => {
               </Flex>
             )}
 
-            {!loading && !isSearching && entries.length === 0 && (
+            {!loading && !isSearching && entries.length === 0 && !hasPrev && (
               <NoItems text="diary entries" />
             )}
 
-            {entries.length > 0 && (
+            {(entries.length > 0 || hasPrev) && (
               <>
                 <DiaryEntriesGrid
                   entries={entries}
