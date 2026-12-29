@@ -326,4 +326,112 @@ describe("Diary page", () => {
     expect(await screen.findByText("Edit Diary Entry")).toBeInTheDocument();
     expect(screen.getByText(/84 words ·/i)).toBeInTheDocument();
   });
+
+  it("shows a loading indicator while diary entries are loading and hides it once loaded", async () => {
+    vi.spyOn(tagsApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [],
+      totalPages: 1,
+      totalResults: 0,
+      results: 0,
+      page: 1,
+      limit: 100,
+    });
+
+    let resolveEntries!: (value: {
+      status: "success";
+      data: DiaryEntry[];
+      totalPages: number;
+      totalResults: number;
+      results: number;
+      page: number;
+      limit: number;
+    }) => void;
+
+    vi.spyOn(diaryApi, "getAll").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveEntries = resolve;
+        })
+    );
+
+    renderWithProviders(<Diary />, {
+      route: "/diary",
+      preloadedUser: defaultLoggedInUser,
+    });
+
+    expect(await screen.findByText("Loading diary entries...")).toBeInTheDocument();
+
+    resolveEntries({
+      status: "success",
+      data: [makeEntry({ id: "e1", title: "Loaded Entry" })],
+      totalPages: 1,
+      totalResults: 1,
+      results: 1,
+      page: 1,
+      limit: 20,
+    });
+
+    expect(await screen.findByText("Loaded Entry")).toBeInTheDocument();
+    expect(screen.queryByText("Loading diary entries...")).not.toBeInTheDocument();
+  });
+
+  it("keeps Previous button visible when advancing past an exact multiple of 20 entries", async () => {
+    vi.spyOn(tagsApi, "getAll").mockResolvedValue({
+      status: "success",
+      data: [],
+      totalPages: 1,
+      totalResults: 0,
+      results: 0,
+      page: 1,
+      limit: 100,
+    });
+
+    const pageOneEntries = Array.from({ length: 20 }, (_, i) =>
+      makeEntry({ id: `e${i + 1}`, title: `Entry ${i + 1}` })
+    );
+
+    vi.spyOn(diaryApi, "getAll").mockImplementation(async (params) => {
+      if (params?.page === 1) {
+        return {
+          status: "success",
+          data: pageOneEntries,
+          totalPages: 1,
+          totalResults: 20,
+          results: 20,
+          page: 1,
+          limit: 20,
+        };
+      }
+      return {
+        status: "success",
+        data: [],
+        totalPages: 1,
+        totalResults: 20,
+        results: 0,
+        page: params?.page ?? 2,
+        limit: 20,
+      };
+    });
+
+    renderWithProviders(<Diary />, {
+      route: "/diary",
+      preloadedUser: defaultLoggedInUser,
+    });
+
+    expect(await screen.findByText("Entry 1")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^next$/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByText("Entry 1")).not.toBeInTheDocument();
+    });
+
+    const prevButton = screen.getByRole("button", { name: /^previous$/i });
+    expect(prevButton).toBeEnabled();
+    expect(screen.queryByText(/no diary entries/i)).not.toBeInTheDocument();
+
+    fireEvent.click(prevButton);
+    expect(await screen.findByText("Entry 1")).toBeInTheDocument();
+  });
 });

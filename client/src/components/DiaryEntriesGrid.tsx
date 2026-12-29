@@ -1,4 +1,5 @@
-import { Box, Button, Grid, HStack, Text } from "@chakra-ui/react";
+import { Box, Grid, HStack, Text } from "@chakra-ui/react";
+import { Button } from "@/components/ui/button";
 import { DiaryEntry } from "@/models/DiaryEntry";
 import { Tag } from "@/models/Tag";
 import DiaryEntryCard from "./DiaryEntryCard";
@@ -17,6 +18,7 @@ interface DiaryEntriesGridProps {
   hasPrev: boolean;
   nextPage: () => void;
   prevPage: () => void;
+  loading?: boolean;
 }
 
 const DiaryEntriesGrid: React.FC<DiaryEntriesGridProps> = ({
@@ -32,6 +34,7 @@ const DiaryEntriesGrid: React.FC<DiaryEntriesGridProps> = ({
   hasPrev,
   nextPage,
   prevPage,
+  loading = false,
 }) => {
   return (
     <Box w="100%">
@@ -66,7 +69,7 @@ const DiaryEntriesGrid: React.FC<DiaryEntriesGridProps> = ({
           <Text fontSize="sm" fontWeight="medium">
             Page {currentPage}
           </Text>
-          <Button size="sm" variant="outline" onClick={nextPage} disabled={!hasMore}>
+          <Button size="sm" variant="outline" onClick={nextPage} disabled={!hasMore} loading={loading}>
             Next
           </Button>
         </HStack>
