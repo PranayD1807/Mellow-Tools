@@ -172,7 +172,7 @@ const AdminPanel = () => {
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
                                         <RechartsTooltip cursor={{ fill: 'transparent' }} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 15px rgba(0,0,0,0.1)', backgroundColor: '#1A202C', color: '#FFFFFF' }} labelStyle={{ color: '#FFFFFF' }} />
                                         <Legend verticalAlign="top" height={36} iconType="circle" />
-                                        <Area type="monotone" dataKey="visitors" name="Unique Visitors" stroke="#00B5D8" strokeWidth={3} fillOpacity={1} fill="url(#colorVisitors)" />
+                                        <Area type="monotone" dataKey="visitors" name="New Visitors" stroke="#00B5D8" strokeWidth={3} fillOpacity={1} fill="url(#colorVisitors)" />
                                         <Area type="monotone" dataKey="sessions" name="Sessions" stroke="#805AD5" strokeWidth={3} fillOpacity={1} fill="url(#colorSessions)" />
                                         <Area type="monotone" dataKey="users" name="New Users" stroke="#48BB78" strokeWidth={3} fillOpacity={1} fill="url(#colorConvertedUsers)" />
                                     </AreaChart>

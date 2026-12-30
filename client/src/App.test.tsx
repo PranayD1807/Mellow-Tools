@@ -71,6 +71,8 @@ vi.mock("@/api/modules/admin.api", () => ({
 vi.mock("@/api/modules/analytics.api", () => ({
   default: {
     trackVisit: vi.fn().mockResolvedValue(undefined),
+    touchSession: vi.fn().mockResolvedValue(undefined),
+    startSessionTracking: vi.fn().mockReturnValue(() => {}),
   },
   getVisitorId: vi.fn().mockReturnValue(null),
 }));

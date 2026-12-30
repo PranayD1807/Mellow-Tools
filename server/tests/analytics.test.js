@@ -101,6 +101,71 @@ describe('Visitor & Session Analytics Tracking', () => {
             const visitor = await visitorModel.findOne({ visitorId: visitorA });
             expect(visitor.sessionCount).toEqual(2);
         });
+
+        it('rejects mismatched visitor/session pairs without mutating either record', async () => {
+            await request(app)
+                .post('/api/v1/analytics/track')
+                .send({ visitorId: visitorA, sessionId: sessionA1 });
+
+            const mismatch = await request(app)
+                .post('/api/v1/analytics/track')
+                .send({ visitorId: visitorB, sessionId: sessionA1 });
+
+            expect(mismatch.statusCode).toEqual(409);
+            expect(await visitorModel.countDocuments({ visitorId: visitorB })).toEqual(0);
+            const session = await visitorSessionModel.findOne({ sessionId: sessionA1 });
+            expect(session.visitorId).toEqual(visitorA);
+            expect(session.pageViews).toEqual(1);
+        });
+
+        it('recovers visitor sessionCount from stored sessions on retry', async () => {
+            // Simulate a session document saved while visitor write had failed
+            await visitorSessionModel.create({
+                sessionId: sessionA1,
+                visitorId: visitorA,
+                startedAt: new Date(),
+                lastSeenAt: new Date(),
+                pageViews: 1,
+            });
+
+            const retry = await request(app)
+                .post('/api/v1/analytics/track')
+                .send({ visitorId: visitorA, sessionId: sessionA1 });
+
+            expect(retry.statusCode).toEqual(200);
+            expect(retry.body.isNewSession).toBe(false);
+
+            const visitor = await visitorModel.findOne({ visitorId: visitorA });
+            expect(visitor.sessionCount).toEqual(1);
+            expect(visitor.pageViewCount).toEqual(2);
+        });
+
+        it('does not inflate sessionCount when signup links a visitor before tracking', async () => {
+            const signupRes = await request(app)
+                .post('/api/v1/auth/signup')
+                .send({
+                    email: 'early-signup@example.com',
+                    password: 'Password123!',
+                    displayName: 'Early Signup',
+                    confirmPassword: 'Password123!',
+                    passwordKeySalt: 'salt-early',
+                    encryptedAESKey: 'key-early',
+                    visitorId: visitorA,
+                });
+            expect(signupRes.statusCode).toEqual(201);
+
+            const trackRes = await request(app)
+                .post('/api/v1/analytics/track')
+                .send({ visitorId: visitorA, sessionId: sessionA1 });
+            expect(trackRes.statusCode).toEqual(200);
+
+            const visitor = await visitorModel.findOne({ visitorId: visitorA });
+            expect(visitor.sessionCount).toEqual(1);
+            expect(visitor.pageViewCount).toEqual(1);
+
+            const session = await visitorSessionModel.findOne({ sessionId: sessionA1 });
+            expect(session.user.toString()).toEqual(signupRes.body.data.id);
+        });
     });
 
     describe('Conversion attribution & admin stats', () => {

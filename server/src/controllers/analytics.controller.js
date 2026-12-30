@@ -20,8 +20,8 @@ export const linkVisitorToUser = async (visitorId, userId, { isSignup = false } 
         $setOnInsert: {
             visitorId,
             firstSeenAt: now,
-            sessionCount: 1,
-            pageViewCount: 1,
+            sessionCount: 0,
+            pageViewCount: 0,
         },
     };
 
@@ -58,39 +58,64 @@ export const trackVisit = catchAsync(async (req, res) => {
         throw new AppError("Valid visitorId and sessionId are required.", 400);
     }
 
+    // Reject mismatched visitor/session pairs before modifying either record
+    const existingSession = await visitorSessionModel.findOne({ sessionId }).select("visitorId user");
+    if (existingSession && existingSession.visitorId !== visitorId) {
+        throw new AppError("Session does not belong to the supplied visitor.", 409);
+    }
+
     const now = new Date();
 
-    // Upsert session; only bump visitor sessionCount when a new session document is inserted
+    // Check whether the visitor is already linked to an authenticated user
+    const existingVisitor = await visitorModel.findOne({ visitorId }).select("user");
+    const linkedUserId = existingVisitor?.user || null;
+
+    // Upsert session; only attach user if currently unassociated
+    const sessionUpdate = {
+        $set: { lastSeenAt: now },
+        $inc: { pageViews: 1 },
+        $setOnInsert: {
+            sessionId,
+            visitorId,
+            startedAt: now,
+        },
+    };
+    if (linkedUserId && !existingSession?.user) {
+        sessionUpdate.$set.user = linkedUserId;
+    }
+
     const sessionResult = await visitorSessionModel.findOneAndUpdate(
         { sessionId },
-        {
-            $set: { lastSeenAt: now },
-            $inc: { pageViews: 1 },
-            $setOnInsert: {
-                sessionId,
-                visitorId,
-                startedAt: now,
-            },
-        },
+        sessionUpdate,
         {
             upsert: true,
-            new: false,
+            new: true,
             includeResultMetadata: true,
         }
     );
 
-    const isNewSession = !sessionResult.value;
+    const isNewSession = Boolean(sessionResult.lastErrorObject?.upserted);
 
-    // For a repeated ping within the exact same session, do not inflate sessionCount
-    const visitorInc = isNewSession
-        ? { sessionCount: 1, pageViewCount: 1 }
-        : { pageViewCount: 1 };
+    // Reconcile sessionCount and pageViewCount from stored sessions so partial failures self-heal on retry
+    const [sessionAgg] = await visitorSessionModel.aggregate([
+        { $match: { visitorId } },
+        {
+            $group: {
+                _id: null,
+                sessionCount: { $sum: 1 },
+                pageViewCount: { $sum: "$pageViews" },
+            },
+        },
+    ]);
 
     const visitorResult = await visitorModel.findOneAndUpdate(
         { visitorId },
         {
-            $set: { lastSeenAt: now },
-            $inc: visitorInc,
+            $set: {
+                lastSeenAt: now,
+                sessionCount: sessionAgg?.sessionCount || 1,
+                pageViewCount: sessionAgg?.pageViewCount || 1,
+            },
             $setOnInsert: {
                 visitorId,
                 firstSeenAt: now,
@@ -98,12 +123,20 @@ export const trackVisit = catchAsync(async (req, res) => {
         },
         {
             upsert: true,
-            new: false,
+            new: true,
             includeResultMetadata: true,
         }
     );
 
-    const isNewVisitor = !visitorResult.value;
+    const isNewVisitor = Boolean(visitorResult.lastErrorObject?.upserted);
+
+    // If auth linked the visitor concurrently between read and session insert, reconcile session.user now
+    if (visitorResult.value?.user && !sessionResult.value?.user) {
+        await visitorSessionModel.updateOne(
+            { sessionId, user: null },
+            { $set: { user: visitorResult.value.user } }
+        );
+    }
 
     res.status(200).json({
         status: "success",

@@ -116,7 +116,7 @@ const router = createBrowserRouter(
 
 const App = () => {
   useEffect(() => {
-    analyticsApi.trackVisit();
+    return analyticsApi.startSessionTracking();
   }, []);
 
   return (
