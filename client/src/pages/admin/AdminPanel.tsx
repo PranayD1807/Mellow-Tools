@@ -12,7 +12,8 @@ import { toast } from "react-toastify";
 import {
     FaUser, FaFileAlt, FaStickyNote, FaBookmark, FaBook, FaBriefcase,
     FaLock, FaUserPlus, FaShieldAlt, FaCheckCircle, FaSpinner,
-    FaTimesCircle, FaRegClock, FaUserCheck
+    FaTimesCircle, FaRegClock, FaUserCheck, FaEye, FaGlobe,
+    FaExchangeAlt, FaPercentage, FaRedo, FaChartLine
 } from "react-icons/fa";
 import {
     XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer,
@@ -75,6 +76,25 @@ const AdminPanel = () => {
 
             <Flex direction="column" gap={16}>
 
+                {/* Visitor & Conversion Metrics Section */}
+                <Box>
+                    <Heading size="sm" mb={6} textTransform="uppercase" letterSpacing="widest" color="fg.muted" fontWeight="bold">
+                        Visitor &amp; Conversion Metrics
+                    </Heading>
+                    <SimpleGrid columns={{ base: 1, sm: 2, md: 3, lg: 5 }} gap={6}>
+                        <AdminStatsCard label="Unique Visitors" value={stats.uniqueVisitorsLifetime} icon={<FaGlobe />} color="blue.500" />
+                        <AdminStatsCard label="Visitors (24h)" value={stats.uniqueVisitors24h} icon={<FaGlobe />} color="teal.500" />
+                        <AdminStatsCard label="Visitors (7d)" value={stats.uniqueVisitors7d} icon={<FaGlobe />} color="cyan.500" />
+                        <AdminStatsCard label="Visitors (30d)" value={stats.uniqueVisitors30d} icon={<FaGlobe />} color="purple.500" />
+                        <AdminStatsCard label="Returning Visitors" value={stats.returningVisitors} icon={<FaRedo />} color="orange.500" />
+                        <AdminStatsCard label="Unique Sessions" value={stats.uniqueSessionsLifetime} icon={<FaChartLine />} color="blue.400" />
+                        <AdminStatsCard label="Sessions (24h)" value={stats.uniqueSessions24h} icon={<FaChartLine />} color="teal.400" />
+                        <AdminStatsCard label="Total Page Views" value={stats.totalPageViews} icon={<FaEye />} color="gray.500" />
+                        <AdminStatsCard label="Converted Signups" value={stats.convertedVisitors} icon={<FaExchangeAlt />} color="green.500" />
+                        <AdminStatsCard label="Conversion Ratio" value={`${stats.conversionRatio}%`} icon={<FaPercentage />} color="green.400" />
+                    </SimpleGrid>
+                </Box>
+
                 {/* User Demographics Section */}
                 <Box>
                     <Heading size="sm" mb={6} textTransform="uppercase" letterSpacing="widest" color="fg.muted" fontWeight="bold">
@@ -123,6 +143,42 @@ const AdminPanel = () => {
                         Lifetime Monthly Activity
                     </Heading>
                     <SimpleGrid columns={{ base: 1, lg: 2 }} gap={8}>
+
+                        {/* Visitors vs Registrations Area Chart */}
+                        <Box
+                            p={6} borderRadius="2xl" borderWidth="1px" borderColor="border.subtle" bg="bg.panel" boxShadow="md"
+                            transition="all 0.3s ease" _hover={{ transform: "translateY(-4px)", boxShadow: "xl" }}
+                        >
+                            <Heading size="md" mb={6} fontWeight="extrabold">Visitors vs. Registrations</Heading>
+                            <Box h="300px">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <AreaChart data={stats.monthlyActivity} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                                        <defs>
+                                            <linearGradient id="colorVisitors" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="5%" stopColor="#00B5D8" stopOpacity={0.6} />
+                                                <stop offset="95%" stopColor="#00B5D8" stopOpacity={0.05} />
+                                            </linearGradient>
+                                            <linearGradient id="colorSessions" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="5%" stopColor="#805AD5" stopOpacity={0.6} />
+                                                <stop offset="95%" stopColor="#805AD5" stopOpacity={0.05} />
+                                            </linearGradient>
+                                            <linearGradient id="colorConvertedUsers" x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="5%" stopColor="#48BB78" stopOpacity={0.6} />
+                                                <stop offset="95%" stopColor="#48BB78" stopOpacity={0.05} />
+                                            </linearGradient>
+                                        </defs>
+                                        <XAxis dataKey="date" fontSize={12} minTickGap={20} tickLine={false} axisLine={false} />
+                                        <YAxis allowDecimals={false} fontSize={12} domain={[0, (dataMax: number) => Math.max(dataMax, 5)]} tickLine={false} axisLine={false} />
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
+                                        <RechartsTooltip cursor={{ fill: 'transparent' }} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 15px rgba(0,0,0,0.1)', backgroundColor: '#1A202C', color: '#FFFFFF' }} labelStyle={{ color: '#FFFFFF' }} />
+                                        <Legend verticalAlign="top" height={36} iconType="circle" />
+                                        <Area type="monotone" dataKey="visitors" name="New Visitors" stroke="#00B5D8" strokeWidth={3} fillOpacity={1} fill="url(#colorVisitors)" />
+                                        <Area type="monotone" dataKey="sessions" name="Sessions" stroke="#805AD5" strokeWidth={3} fillOpacity={1} fill="url(#colorSessions)" />
+                                        <Area type="monotone" dataKey="users" name="New Users" stroke="#48BB78" strokeWidth={3} fillOpacity={1} fill="url(#colorConvertedUsers)" />
+                                    </AreaChart>
+                                </ResponsiveContainer>
+                            </Box>
+                        </Box>
 
                         {/* User Signups Area Chart */}
                         <Box

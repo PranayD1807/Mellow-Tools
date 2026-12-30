@@ -121,6 +121,12 @@ export class LocalStorageHelper {
   };
 
   static logoutUser = () => {
-    localStorage.clear();
+    localStorage.removeItem(LocalStorageConstants.USER);
+    localStorage.removeItem(LocalStorageConstants.JWT_TOKEN);
+    localStorage.removeItem(LocalStorageConstants.AES_REFRESH_TOKEN);
+    localStorage.removeItem(
+      LocalStorageConstants.ENCRYPTED_AES_KEY_WITH_REFRESH_TOKEN
+    );
+    localStorage.removeItem(LocalStorageConstants.REFRESH_TOKEN);
   };
 }

@@ -78,9 +78,24 @@ describe("AdminPanel page", () => {
       jobsInterviewing: 4,
       jobsOffer: 2,
       jobsRejected: 2,
+      totalPageViews: 320,
+      uniqueVisitorsLifetime: 120,
+      uniqueVisitors24h: 18,
+      uniqueVisitors7d: 54,
+      uniqueVisitors30d: 96,
+      newVisitors7d: 31,
+      returningVisitors: 40,
+      convertedVisitors: 36,
+      conversionRatio: 30,
+      uniqueSessionsLifetime: 210,
+      uniqueSessions24h: 24,
+      uniqueSessions7d: 78,
+      uniqueSessions30d: 145,
       monthlyActivity: [
         {
           date: "2026-01",
+          visitors: 40,
+          sessions: 65,
           users: 4,
           templatesCreated: 3,
           templatesUpdated: 1,
@@ -123,6 +138,11 @@ describe("AdminPanel page", () => {
     });
 
     expect(await screen.findByText("Admin Dashboard")).toBeInTheDocument();
+    expect(screen.getByText("Unique Visitors")).toBeInTheDocument();
+    expect(screen.getByText("120")).toBeInTheDocument();
+    expect(screen.getByText("Conversion Ratio")).toBeInTheDocument();
+    expect(screen.getByText("30%")).toBeInTheDocument();
+    expect(screen.getByText("Visitors vs. Registrations")).toBeInTheDocument();
     expect(screen.getByText("Total Users")).toBeInTheDocument();
     expect(screen.getByText("42")).toBeInTheDocument();
     expect(screen.getByText("Diary Entries")).toBeInTheDocument();

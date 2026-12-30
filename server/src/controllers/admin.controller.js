@@ -5,6 +5,8 @@ import noteModel from "../models/note.model.js";
 import bookmarkModel from "../models/bookmark.model.js";
 import jobApplicationModel from "../models/jobApplication.model.js";
 import diaryModel from "../models/diary.model.js";
+import visitorModel from "../models/visitor.model.js";
+import visitorSessionModel from "../models/visitorSession.model.js";
 import catchAsync from "../utils/catchAsync.js";
 
 const getLifetimeStats = async (model, dateField) => {
@@ -35,6 +37,9 @@ export const getAdminStats = catchAsync(async (req, res) => {
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
     // Concurrently fetch all independent statistics to drastically reduce timeout risk
     const [
         usersCount,
@@ -52,6 +57,20 @@ export const getAdminStats = catchAsync(async (req, res) => {
         jobsInterviewing,
         jobsOffer,
         jobsRejected,
+        uniqueVisitorsLifetime,
+        uniqueVisitors24h,
+        uniqueVisitors7d,
+        uniqueVisitors30d,
+        newVisitors7d,
+        returningVisitors,
+        convertedVisitors,
+        uniqueSessionsLifetime,
+        uniqueSessions24h,
+        uniqueSessions7d,
+        uniqueSessions30d,
+        pageViewsAgg,
+        visitorCreations,
+        sessionCreations,
         userCreations,
         templateCreations,
         templateUpdates,
@@ -89,6 +108,22 @@ export const getAdminStats = catchAsync(async (req, res) => {
         jobApplicationModel.countDocuments({ status: "Interviewing" }),
         jobApplicationModel.countDocuments({ status: "Offer" }),
         jobApplicationModel.countDocuments({ status: "Rejected" }),
+        visitorModel.countDocuments(),
+        visitorModel.countDocuments({ lastSeenAt: { $gte: twentyFourHoursAgo } }),
+        visitorModel.countDocuments({ lastSeenAt: { $gte: sevenDaysAgo } }),
+        visitorModel.countDocuments({ lastSeenAt: { $gte: thirtyDaysAgo } }),
+        visitorModel.countDocuments({ firstSeenAt: { $gte: sevenDaysAgo } }),
+        visitorModel.countDocuments({ sessionCount: { $gt: 1 } }),
+        visitorModel.countDocuments({ converted: true }),
+        visitorSessionModel.countDocuments(),
+        visitorSessionModel.countDocuments({ lastSeenAt: { $gte: twentyFourHoursAgo } }),
+        visitorSessionModel.countDocuments({ lastSeenAt: { $gte: sevenDaysAgo } }),
+        visitorSessionModel.countDocuments({ lastSeenAt: { $gte: thirtyDaysAgo } }),
+        visitorSessionModel.aggregate([
+            { $group: { _id: null, total: { $sum: "$pageViews" } } }
+        ]),
+        getLifetimeStats(visitorModel, 'firstSeenAt'),
+        getLifetimeStats(visitorSessionModel, 'startedAt'),
         getLifetimeStats(userModel, 'createdAt'),
         getLifetimeStats(textTemplateModel, 'createdAt'),
         getLifetimeStats(textTemplateModel, 'updatedAt'),
@@ -102,7 +137,14 @@ export const getAdminStats = catchAsync(async (req, res) => {
         getLifetimeStats(jobApplicationModel, 'updatedAt')
     ]);
 
+    const totalPageViews = pageViewsAgg[0]?.total || 0;
+    const conversionRatio = uniqueVisitorsLifetime > 0
+        ? Number(((convertedVisitors / uniqueVisitorsLifetime) * 100).toFixed(2))
+        : 0;
+
     const allDates = new Set([
+        ...Object.keys(visitorCreations),
+        ...Object.keys(sessionCreations),
         ...Object.keys(userCreations),
         ...Object.keys(templateCreations),
         ...Object.keys(templateUpdates),
@@ -136,6 +178,8 @@ export const getAdminStats = catchAsync(async (req, res) => {
     const monthlyActivity = dates.map(date => {
         return {
             date,
+            visitors: visitorCreations[date] || 0,
+            sessions: sessionCreations[date] || 0,
             users: userCreations[date] || 0,
             templatesCreated: templateCreations[date] || 0,
             templatesUpdated: templateUpdates[date] || 0,
@@ -150,7 +194,7 @@ export const getAdminStats = catchAsync(async (req, res) => {
         };
     });
 
-    console.log(`[Admin Stats] Success. Total Users: ${usersCount}, Active (24h): ${activeUsers24h}, Active (7d): ${activeUsers7d}`);
+    console.log(`[Admin Stats] Success. Total Users: ${usersCount}, Unique Visitors: ${uniqueVisitorsLifetime}, Conversion: ${conversionRatio}%`);
 
     res.status(200).json({
         usersCount,
@@ -168,6 +212,19 @@ export const getAdminStats = catchAsync(async (req, res) => {
         jobsInterviewing,
         jobsOffer,
         jobsRejected,
+        totalPageViews,
+        uniqueVisitorsLifetime,
+        uniqueVisitors24h,
+        uniqueVisitors7d,
+        uniqueVisitors30d,
+        newVisitors7d,
+        returningVisitors,
+        convertedVisitors,
+        conversionRatio,
+        uniqueSessionsLifetime,
+        uniqueSessions24h,
+        uniqueSessions7d,
+        uniqueSessions30d,
         monthlyActivity
     });
 });

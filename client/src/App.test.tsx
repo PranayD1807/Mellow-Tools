@@ -68,6 +68,15 @@ vi.mock("@/api/modules/admin.api", () => ({
   },
 }));
 
+vi.mock("@/api/modules/analytics.api", () => ({
+  default: {
+    trackVisit: vi.fn().mockResolvedValue(undefined),
+    touchSession: vi.fn().mockResolvedValue(undefined),
+    startSessionTracking: vi.fn().mockReturnValue(() => {}),
+  },
+  getVisitorId: vi.fn().mockReturnValue(null),
+}));
+
 vi.mock("@/api/modules/feedback.api", () => ({
   default: {
     getAll: vi.fn().mockResolvedValue({ status: "success", data: [] }),
@@ -192,6 +201,19 @@ describe("App routing", () => {
           jobsInterviewing: 0,
           jobsOffer: 0,
           jobsRejected: 0,
+          totalPageViews: 0,
+          uniqueVisitorsLifetime: 0,
+          uniqueVisitors24h: 0,
+          uniqueVisitors7d: 0,
+          uniqueVisitors30d: 0,
+          newVisitors7d: 0,
+          returningVisitors: 0,
+          convertedVisitors: 0,
+          conversionRatio: 0,
+          uniqueSessionsLifetime: 0,
+          uniqueSessions24h: 0,
+          uniqueSessions7d: 0,
+          uniqueSessions30d: 0,
           monthlyActivity: [],
         },
       } as never,

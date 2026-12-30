@@ -13,6 +13,9 @@ import swaggerSpec from "./src/utils/swagger.js";
 
 const app = express();
 
+// Vercel overwrites X-Forwarded-For with the client IP, so trust exactly one proxy hop.
+app.set("trust proxy", 1);
+
 // Limit requests from the same API
 const limiter = rateLimit({
     max: 60000,
