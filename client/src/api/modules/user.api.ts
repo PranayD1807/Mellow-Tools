@@ -3,6 +3,7 @@ import privateClient from "@/api/client/private.client";
 import publicClient from "@/api/client/public.client";
 import { handleApiError } from "@/helper/error.helper";
 import { ApiResponse } from "@/models/ApiResponse";
+import { getVisitorId } from "@/api/modules/analytics.api";
 
 const userEndpoints = {
   signin: "auth/signin",
@@ -114,9 +115,10 @@ const userApi = {
     password,
   }: SigninData): Promise<ApiResponse<SigninResponse>> => {
     try {
+      const visitorId = getVisitorId();
       const response = await publicClient.post<SigninResponse>(
         userEndpoints.signin,
-        { email, password }
+        { email, password, ...(visitorId ? { visitorId } : {}) }
       );
 
       return {
@@ -137,6 +139,7 @@ const userApi = {
     passwordKeySalt,
   }: SignupData): Promise<ApiResponse<SignupResponse>> => {
     try {
+      const visitorId = getVisitorId();
       const response = await publicClient.post<SignupResponse>(
         userEndpoints.signup,
         {
@@ -146,6 +149,7 @@ const userApi = {
           displayName,
           encryptedAESKey,
           passwordKeySalt,
+          ...(visitorId ? { visitorId } : {}),
         }
       );
 
@@ -259,9 +263,10 @@ const userApi = {
     token: string
   ): Promise<ApiResponse<Validate2FAResponse>> => {
     try {
+      const visitorId = getVisitorId();
       const response = await publicClient.post<Validate2FAResponse>(
         userEndpoints.validate2FA,
-        { userId, token }
+        { userId, token, ...(visitorId ? { visitorId } : {}) }
       );
       return {
         status: response.data.status,

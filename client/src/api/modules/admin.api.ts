@@ -20,8 +20,23 @@ export interface AdminStatsResponse {
     jobsInterviewing: number;
     jobsOffer: number;
     jobsRejected: number;
+    totalPageViews: number;
+    uniqueVisitorsLifetime: number;
+    uniqueVisitors24h: number;
+    uniqueVisitors7d: number;
+    uniqueVisitors30d: number;
+    newVisitors7d: number;
+    returningVisitors: number;
+    convertedVisitors: number;
+    conversionRatio: number;
+    uniqueSessionsLifetime: number;
+    uniqueSessions24h: number;
+    uniqueSessions7d: number;
+    uniqueSessions30d: number;
     monthlyActivity: {
         date: string;
+        visitors: number;
+        sessions: number;
         users: number;
         templatesCreated: number;
         templatesUpdated: number;

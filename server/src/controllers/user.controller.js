@@ -7,6 +7,7 @@ import catchAsync from "../utils/catchAsync.js";
 import otplib from 'otplib';
 const { authenticator } = otplib;
 import QRCode from 'qrcode';
+import { linkVisitorToUser } from "./analytics.controller.js";
 
 const generateTokens = (userId) => {
     const token = jsonwebtoken.sign(
@@ -45,6 +46,7 @@ export const signup = catchAsync(async (req, res) => {
     await auth.save();
 
     const { token, refreshToken } = generateTokens(user.id);
+    await linkVisitorToUser(req.body.visitorId || req.get("x-visitor-id"), user.id, { isSignup: true });
 
     // Convert Mongoose document to plain object so we can attach extra fields
     const userData = user.toObject();
@@ -82,6 +84,7 @@ export const signin = catchAsync(async (req, res) => {
     }
 
     const { token, refreshToken } = generateTokens(user.id);
+    await linkVisitorToUser(req.body.visitorId || req.get("x-visitor-id"), user.id, { isSignup: false });
 
     // Convert Mongoose document to plain object so we can attach extra fields
     const userData = user.toObject();
@@ -262,6 +265,7 @@ export const validate2FA = catchAsync(async (req, res) => {
     if (!isValid) throw new AppError("Invalid code", 400);
 
     const tokens = generateTokens(userId);
+    await linkVisitorToUser(req.body.visitorId || req.get("x-visitor-id"), userId, { isSignup: false });
 
     // Convert Mongoose document to plain object so we can attach extra fields
     const userData = user.toObject();

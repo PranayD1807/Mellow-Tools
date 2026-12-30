@@ -11,8 +11,10 @@ import jobApplicationRoutes from "./jobApplication.routes.js"
 import adminRoutes from "./admin.routes.js"
 import feedbackRoutes from "./feedback.routes.js"
 import diaryRoutes from "./diary.routes.js"
+import analyticsRoutes from "./analytics.routes.js"
 
 router.use("/auth", authRoutes);
+router.use("/analytics", analyticsRoutes);
 router.use("/text-templates", verifyJWT, textTemplateRoutes);
 router.use("/notes", verifyJWT, noteRoutes);
 router.use("/bookmarks", verifyJWT, bookmarkRoutes);

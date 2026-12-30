@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   createBrowserRouter,
   createRoutesFromElements,
@@ -30,6 +31,7 @@ import TwoFactorAuth from "./pages/auth/TwoFactorAuth";
 
 import LoginBanner from "./components/LoginBanner";
 import AdminPanel from "./pages/admin/AdminPanel";
+import analyticsApi from "./api/modules/analytics.api";
 
 interface PrivateRouteProps {
   // Expect a JSX element as a component
@@ -113,6 +115,10 @@ const router = createBrowserRouter(
 );
 
 const App = () => {
+  useEffect(() => {
+    analyticsApi.trackVisit();
+  }, []);
+
   return (
     <HelmetProvider>
       <RouterProvider router={router} />
