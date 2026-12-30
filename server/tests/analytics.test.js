@@ -166,6 +166,23 @@ describe('Visitor & Session Analytics Tracking', () => {
             const session = await visitorSessionModel.findOne({ sessionId: sessionA1 });
             expect(session.user.toString()).toEqual(signupRes.body.data.id);
         });
+
+        it('rejects concurrent mismatched visitor/session requests with 409', async () => {
+            const [resA, resB] = await Promise.all([
+                request(app)
+                    .post('/api/v1/analytics/track')
+                    .send({ visitorId: visitorA, sessionId: sessionA1 }),
+                request(app)
+                    .post('/api/v1/analytics/track')
+                    .send({ visitorId: visitorB, sessionId: sessionA1 }),
+            ]);
+
+            const statuses = [resA.statusCode, resB.statusCode].sort();
+            expect(statuses).toEqual([200, 409]);
+
+            const session = await visitorSessionModel.findOne({ sessionId: sessionA1 });
+            expect(session).toBeTruthy();
+        });
     });
 
     describe('Conversion attribution & admin stats', () => {

@@ -84,19 +84,27 @@ export const trackVisit = catchAsync(async (req, res) => {
         sessionUpdate.$set.user = linkedUserId;
     }
 
-    const sessionResult = await visitorSessionModel.findOneAndUpdate(
-        { sessionId },
-        sessionUpdate,
-        {
-            upsert: true,
-            new: true,
-            includeResultMetadata: true,
+    let sessionResult;
+    try {
+        sessionResult = await visitorSessionModel.findOneAndUpdate(
+            { sessionId, visitorId },
+            sessionUpdate,
+            {
+                upsert: true,
+                new: true,
+                includeResultMetadata: true,
+            }
+        );
+    } catch (err) {
+        if (err?.code === 11000) {
+            throw new AppError("Session does not belong to the supplied visitor.", 409);
         }
-    );
+        throw err;
+    }
 
     const isNewSession = Boolean(sessionResult.lastErrorObject?.upserted);
 
-    // Reconcile sessionCount and pageViewCount from stored sessions so partial failures self-heal on retry
+    // Reconcile sessionCount and pageViewCount from stored sessions using $max so stale concurrent writes cannot regress counts
     const [sessionAgg] = await visitorSessionModel.aggregate([
         { $match: { visitorId } },
         {
@@ -111,7 +119,7 @@ export const trackVisit = catchAsync(async (req, res) => {
     const visitorResult = await visitorModel.findOneAndUpdate(
         { visitorId },
         {
-            $set: {
+            $max: {
                 lastSeenAt: now,
                 sessionCount: sessionAgg?.sessionCount || 1,
                 pageViewCount: sessionAgg?.pageViewCount || 1,
@@ -130,11 +138,15 @@ export const trackVisit = catchAsync(async (req, res) => {
 
     const isNewVisitor = Boolean(visitorResult.lastErrorObject?.upserted);
 
-    // If auth linked the visitor concurrently between read and session insert, reconcile session.user now
-    if (visitorResult.value?.user && !sessionResult.value?.user) {
+    // If auth linked or switched the visitor concurrently before/during session insert, reconcile session.user now
+    const currentVisitorUser = visitorResult.value?.user;
+    if (
+        currentVisitorUser &&
+        currentVisitorUser.toString() !== sessionResult.value?.user?.toString()
+    ) {
         await visitorSessionModel.updateOne(
-            { sessionId, user: null },
-            { $set: { user: visitorResult.value.user } }
+            { sessionId, visitorId, user: { $ne: currentVisitorUser } },
+            { $set: { user: currentVisitorUser } }
         );
     }
 

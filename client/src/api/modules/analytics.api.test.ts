@@ -76,6 +76,26 @@ describe("analyticsApi", () => {
     vi.useRealTimers();
   });
 
+  it("retains throttled activity timestamp so boundary clicks do not expire the session", async () => {
+    vi.useFakeTimers();
+    const postSpy = vi.spyOn(publicClient, "post").mockResolvedValue({ data: { status: "success" } });
+    const base = 1_700_000_000_000;
+
+    vi.setSystemTime(base);
+    await analyticsApi.trackVisit();
+    const initialSession = localStorage.getItem(LocalStorageConstants.SESSION_ID);
+
+    // Activity at 0:59 falls within the 1-minute throttle window and should still be retained
+    await analyticsApi.touchSession(base + 59 * 1000);
+
+    // Activity at 30:01 is only 29m02s after 0:59, so session must stay active
+    await analyticsApi.touchSession(base + 30 * 60 * 1000 + 1000);
+    expect(localStorage.getItem(LocalStorageConstants.SESSION_ID)).toBe(initialSession);
+    expect(postSpy).toHaveBeenCalledTimes(1);
+
+    vi.useRealTimers();
+  });
+
   it("preserves visitor and session tracking keys during logout", () => {
     localStorage.setItem(LocalStorageConstants.USER, "{}");
     localStorage.setItem(LocalStorageConstants.JWT_TOKEN, "jwt");
