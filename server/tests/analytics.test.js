@@ -183,6 +183,42 @@ describe('Visitor & Session Analytics Tracking', () => {
             const session = await visitorSessionModel.findOne({ sessionId: sessionA1 });
             expect(session).toBeTruthy();
         });
+
+        it('reconciles session user when visitor switches accounts concurrently', async () => {
+            const userARes = await request(app)
+                .post('/api/v1/auth/signup')
+                .send({
+                    email: 'switch-a@example.com',
+                    password: 'Password123!',
+                    displayName: 'Switch A',
+                    confirmPassword: 'Password123!',
+                    passwordKeySalt: 'salt-sa',
+                    encryptedAESKey: 'key-sa',
+                    visitorId: visitorA,
+                });
+            expect(userARes.statusCode).toEqual(201);
+
+            await request(app)
+                .post('/api/v1/analytics/track')
+                .send({ visitorId: visitorA, sessionId: sessionA1 });
+
+            // User B signs in with the same visitorId
+            const userBRes = await request(app)
+                .post('/api/v1/auth/signup')
+                .send({
+                    email: 'switch-b@example.com',
+                    password: 'Password123!',
+                    displayName: 'Switch B',
+                    confirmPassword: 'Password123!',
+                    passwordKeySalt: 'salt-sb',
+                    encryptedAESKey: 'key-sb',
+                    visitorId: visitorA,
+                });
+            expect(userBRes.statusCode).toEqual(201);
+
+            const sessionAfterSwitch = await visitorSessionModel.findOne({ sessionId: sessionA1 });
+            expect(sessionAfterSwitch.user.toString()).toEqual(userBRes.body.data.id);
+        });
     });
 
     describe('Conversion attribution & admin stats', () => {

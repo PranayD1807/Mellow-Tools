@@ -37,7 +37,7 @@ export const linkVisitorToUser = async (visitorId, userId, { isSignup = false } 
             { upsert: true, new: false }
         );
         await visitorSessionModel.updateMany(
-            { visitorId, user: null },
+            { visitorId, user: { $ne: userId } },
             { $set: { user: userId } }
         );
     } catch (err) {
